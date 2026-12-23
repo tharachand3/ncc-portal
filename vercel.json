@@ -5,6 +5,18 @@
   "functions": {
     "api/index.js": { "includeFiles": "{public,node_modules/@fontsource-variable/archivo/files}/**" }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
-  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }]
+  "rewrites": [
+    { "source": "/static/:file([^/]+)", "destination": "/:file" },
+    { "source": "/(.*)", "destination": "/api" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    {
+      "source": "/static/:file([^/]+)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
 }

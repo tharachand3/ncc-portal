@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { all, get, run, tx } from './db.js';
-import { HTTPS } from './config.js';
+import { DEMO, HTTPS } from './config.js';
 import { today } from './dates.js';
 
 const scrypt = promisify(crypto.scrypt);
@@ -35,10 +35,11 @@ export async function login(username, password) {
   const ok = await checkPassword(password, u ? u.password_hash : dummy);
   return ok && u && (u.role === 'ano' || u.active) ? u : null;
 }
+const remember = (token, userId) => run('INSERT OR REPLACE INTO sessions VALUES (?,?,?)', sha(token), userId, Date.now() + LIFE);
 export function startSession(res, userId) {
-  const token = crypto.randomBytes(32).toString('base64url');
+  const token = (DEMO ? `${userId}-` : '') + crypto.randomBytes(32).toString('base64url');
   run('DELETE FROM sessions WHERE expires_at < ?', Date.now());
-  run('INSERT INTO sessions VALUES (?,?,?)', sha(token), userId, Date.now() + LIFE);
+  remember(token, userId);
   res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: HTTPS, maxAge: LIFE, path: '/' });
 }
 const tokenOf = (req) => {
@@ -56,11 +57,19 @@ export function setPassword(userId, hash, mustChange) {
     run('DELETE FROM sessions WHERE user_id = ?', userId);
   });
 }
+const userOf = (token) => get(`SELECT u.id, u.username, u.role, u.cadet_id, u.must_change, u.replaces, u.password_hash, c.name
+  FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN cadets c ON c.id = u.cadet_id
+  WHERE s.token_hash = ? AND s.expires_at > ? AND (u.role = 'ano' OR c.active = 1)`, sha(token), Date.now());
 export function loadUser(req, _res, next) {
   const t = tokenOf(req);
-  req.user = t ? get(`SELECT u.id, u.username, u.role, u.cadet_id, u.must_change, u.replaces, u.password_hash, c.name
-    FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN cadets c ON c.id = u.cadet_id
-    WHERE s.token_hash = ? AND s.expires_at > ? AND (u.role = 'ano' OR c.active = 1)`, sha(t), Date.now()) : null;
+  req.user = t ? userOf(t) : null;
+  // The online demo can run as several copies, each with its own records. The token names its user there, so a copy
+  // that has not met a visitor yet lets them stay. Only the demo may do this: its passwords are public anyway.
+  const id = DEMO && t && !req.user && Number(t.match(/^(\d+)-/)?.[1]);
+  if (id && get('SELECT id FROM users WHERE id = ?', id)) {
+    remember(t, id);
+    req.user = userOf(t);
+  }
   if (req.user) {
     const h = req.user.cadet_id && get('SELECT tasks, until FROM helpers WHERE cadet_id = ? AND until >= ?', req.user.cadet_id, today());
     req.user.tasks = h ? h.tasks.split(',') : [];

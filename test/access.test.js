@@ -80,4 +80,7 @@ test('the real portal has no way in without a password', async () => {
   assert.doesNotMatch(await v.text('/login'), /Open as/);
   assert.equal((await v.post('/demo', { as: 'ano' })).status, 404);
   assert.equal(new URL((await v.get('/ano')).headers.get('location'), base).pathname, '/login');
+  // The demo also trusts a login that names its user. The real portal must not.
+  const named = await fetch(`${base}/ano`, { redirect: 'manual', headers: { cookie: 'ncc_session=1-made-up' } });
+  assert.equal(named.headers.get('location'), '/login');
 });

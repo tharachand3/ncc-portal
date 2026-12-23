@@ -8,6 +8,7 @@ import path from 'node:path';
 // The same file that Vercel starts, so this also shows that the online demo comes up by itself.
 process.env.DEMO_DIR = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ncc-test-')), 'demo');
 const { default: app } = await import('../api/index.js');
+const { run } = await import('../src/db.js');
 const server = app.listen(0);
 await new Promise((ok) => { server.once('listening', ok); });
 after(() => { server.closeAllConnections(); server.close(); });
@@ -24,6 +25,7 @@ test('a visitor can look around the demo without a password', async () => {
   assert.match(page, /Open as the ANO/);
   assert.match(page, /Open as a cadet/);
   assert.match(page, /Not an official website/);
+  assert.match(page, /only kept for a short time/);
 
   const ano = await enter('ano');
   assert.equal(ano.status, 303);
@@ -35,6 +37,15 @@ test('a visitor can look around the demo without a password', async () => {
   assert.equal(new URL(home.url).pathname, '/me');
   assert.match(await home.text(), /CATC Kumbakonam/); // the first cadet is pinned for a last camp, so there is something to see
   assert.equal(new URL((await cadet.open('/ano/cadets')).url).pathname, '/me');
+});
+
+test('a fresh copy of the online demo lets a visitor stay who is already inside', async () => {
+  for (const [as, home] of [['ano', '/ano'], ['cadet', '/me']]) {
+    const visitor = await enter(as);
+    run('DELETE FROM sessions'); // a fresh copy has the same cadets, but knows no visitor yet
+    assert.equal(new URL((await visitor.open('/')).url).pathname, home);
+    assert.equal(new URL((await visitor.open('/')).url).pathname, home);
+  }
 });
 
 test('demo mode does not work in a folder with real records', () => {

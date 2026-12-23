@@ -19,7 +19,8 @@ const loginPage = (req, error, username = '') => page(req, {
   title: 'Log in',
   body: html`${DEMO && html`<form method="post" action="/demo"><p>Look around without a password:</p>
   <div class="row"><button class="btn primary" name="as" value="ano">Open as the ANO</button>
-  <button class="btn primary" name="as" value="cadet">Open as a cadet</button></div></form>
+  <button class="btn primary" name="as" value="cadet">Open as a cadet</button></div>
+  <p class="muted">Try anything you like. Your changes are only kept for a short time.</p></form>
   <h2>Or with a password</h2>`}
   ${error && html`<p class="error" role="alert">${error}</p>`}
   <form method="post" action="/login" class="stack narrow">
