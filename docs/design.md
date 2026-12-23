@@ -1,0 +1,61 @@
+# NCC Portal, SASTRA SRC: design
+
+Date: 22 December 2026. Status: first version.
+
+## Why
+The ANO keeps attendance, points, ranks, camp details and documents on paper. This portal
+replaces that work. It starts as a personal, open source project. If the ANO likes it after
+using it, the college may adopt it and connect MIS later. Nothing depends on MIS today.
+
+## Look
+- Times are quiet: plain text with one or two small stripes (1 or 2 parades) and at most a pale tint. No solid colour blocks; the Cadets page is the model. Strong red is only for warnings, absence and low attendance.
+- Lists of dated things start with the day block (`dayBlock`), then the time (`slot`). Do not write dates inside sentences in a list.
+- Beret green is the frame and buttons. Corners are 2px. Shadows and the page vignette are set once in `style.css`.
+
+## Who
+- **ANO**: runs everything.
+- **Cadet**: sees only their own record. Can answer camp willingness and upload own camp photos.
+- The Dean has no login; formal permission stays on paper.
+
+## Rules (all changeable by the ANO in Settings)
+- Parade: 1 point each. Every 2 hours counts as one parade, so 4 to 6 pm = 1 parade and 2 to 6 pm = 2 parades.
+  *Two points for 2 to 6 is an assumption*; the count can be edited on every parade.
+- Event or duty: 1 point.
+- CATC 10, NIC/BLC/TSC selection/trek 12, other state/AAC/IGC/adventure 15, cadre 5.
+- A camp is a camp: every type counts. Pages show who has been to one and who has not. There is no B or C certificate rule.
+- The ANO can create named points in Settings (for example Blood donation) and choose them for an event. They get their own column in the rank sheet. Removing one that was used only takes it off the list.
+- Year I/II/III comes from the batch year and the academic year start month (June).
+- Ranks are never automatic. The site sorts by points; the ANO chooses.
+- An issued rank list is a frozen copy. Later changes do not alter it.
+
+## Changes after first feedback (22 December 2026)
+- Leave is gone. Marks are Present, Absent and OD. OD counts as present in the
+  percentage but earns no parade point: the cadet gets the points of the camp type instead (CATC, RDC and so on). Cadets away at a camp start as OD.
+- Recruits join in August but numbers come around November or December, and some drop out before then.
+  So a number is optional, cadets get a temporary ID, and the names sheet handles dropouts.
+- Parades are planned a semester at a time by typing or tapping, mostly 4 to 6 or 2 to 6.
+- The ANO can lend schedule, attendance or names work to a cadet until a date. Every save is listed.
+- Lists show SD and SW separately, but it is one platoon under one ANO.
+
+## Previous cadets and a new ANO (23 December 2026)
+- Cadets are never deleted. `active = 0` with `left_why` completed or left moves them to Previous cadets; it can be undone.
+- `final_rules` keeps the point values of the day they finished, so new rules in Settings never change an old total.
+- Forms offer only batches with current cadets. The register and points sheet still open for a completed batch, read only.
+- Records belong to the unit. A handover makes a new ANO login, and the earlier one closes at its first use.
+
+## Approaches considered
+1. **One website with its own database (chosen).** Runs on any one computer or college server.
+2. Hosted cloud backend. Faster, but private documents sit with an outside company.
+3. Google Sheets and Forms. Fastest, but weak on private logins and camp pinning.
+
+## How it is made
+Node.js, Express, the SQLite database built into Node, and server-rendered pages. There is no
+build step. All data is in one folder, so backup is copying a folder. About 75 to 225 cadets is
+far below SQLite's limits. Query code is separate from pages so an app API can be added.
+
+## Privacy
+- Cadet documents are visible to the ANO only. Camp photos are visible to that cadet only.
+- Demo data is made up. Real data must never be committed (`data/` is ignored by git).
+
+## Not in this version
+MIS connection, mobile app, SMS or email alerts, Dean login, online document signing.
