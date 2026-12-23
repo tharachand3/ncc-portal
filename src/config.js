@@ -1,0 +1,14 @@
+import path from 'node:path';
+import fs from 'node:fs';
+
+export const TIME_ZONE = 'Asia/Kolkata';
+export const DATA_DIR = path.resolve(process.env.DATA_DIR || 'data');
+export const FILES_DIR = path.join(DATA_DIR, 'files');
+export const PORT = Number(process.env.PORT || 3000);
+export const DEMO = process.env.DEMO === '1';
+// Set HTTPS=1 when the site is served over https, so login cookies are https-only.
+export const HTTPS = process.env.HTTPS === '1';
+// Set TRUST_PROXY=1 when running behind nginx, Caddy or a hosting provider's proxy.
+export const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+
+fs.mkdirSync(FILES_DIR, { recursive: true });

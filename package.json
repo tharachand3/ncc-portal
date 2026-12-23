@@ -1,0 +1,29 @@
+{
+  "name": "ncc-portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NCC portal for SASTRA Deemed University, SRC campus",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "create-ano": "node --disable-warning=ExperimentalWarning scripts/create-ano.js",
+    "demo:reset": "node --disable-warning=ExperimentalWarning scripts/demo.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
+    "demo": "node --disable-warning=ExperimentalWarning --env-file=demo.env src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "jszip": "^3.10.2",
+    "multer": "^2.5.0"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.1"
+  }
+}
