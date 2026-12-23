@@ -1,0 +1,75 @@
+import express from 'express';
+import path from 'node:path';
+import multer from 'multer';
+import { TRUST_PROXY, HTTPS } from './config.js';
+import { loadUser } from './auth.js';
+import { page, Oops } from './layout.js';
+import { html } from './html.js';
+import account from './routes/account.js';
+import ano from './routes/ano.js';
+import cadet from './routes/cadet.js';
+
+const root = path.resolve(import.meta.dirname, '..');
+export const app = express();
+app.disable('x-powered-by');
+if (TRUST_PROXY) app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.set({
+    'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+  });
+  if (HTTPS) res.set('Strict-Transport-Security', 'max-age=31536000');
+  next();
+});
+app.use('/static', express.static(path.join(root, 'public'), { maxAge: '1h' }));
+app.use('/static/font', express.static(
+  path.join(root, 'node_modules/@fontsource-variable/archivo/files'), { maxAge: '30d' }));
+
+// Reject form posts that come from another website.
+app.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  let host = null;
+  try { host = new URL(req.headers.origin).host; } catch { /* missing or "null" */ }
+  if (host !== req.headers.host) return res.status(403).type('text').send('This request did not come from the portal.');
+  next();
+});
+app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+app.use(express.urlencoded({ extended: false, limit: '300kb', parameterLimit: 5000 }));
+app.use(loadUser);
+app.use((req, res, next) => {
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)ncc_note=([^;]*)/);
+  if (m && req.method === 'GET') {
+    try { req.note = decodeURIComponent(m[1]); } catch { /* ignore a damaged cookie */ }
+    res.clearCookie('ncc_note', { path: '/' });
+  }
+  /** Redirect and show a short confirmation on the next page. */
+  res.done = (url, note) => {
+    if (note) res.cookie('ncc_note', note, { httpOnly: true, sameSite: 'lax', secure: HTTPS, maxAge: 60000, path: '/' });
+    res.redirect(303, url);
+  };
+  next();
+});
+
+app.use(account);
+app.use('/ano', ano);
+app.use('/me', cadet);
+
+app.use((_req, _res, next) => next(new Oops('This page does not exist, or it was removed.', 404)));
+app.use((err, req, res, _next) => {
+  let status = err.status || 500;
+  let msg = err instanceof Oops ? err.message : 'Something went wrong on the server. Nothing was saved. Try again.';
+  if (err instanceof multer.MulterError) {
+    status = 400;
+    msg = err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large. Reduce its size and try again.'
+      : 'Too many files at once. Upload fewer and try again.';
+  }
+  if (status >= 500) console.error(err);
+  if (res.headersSent) return res.end();
+  res.status(status).send(page(req, {
+    title: status === 404 ? 'Page not found' : 'That did not work',
+    body: html`<p class="lead">${msg}</p><p><a class="btn" href="/" data-back>Go back</a></p>`,
+  }));
+});

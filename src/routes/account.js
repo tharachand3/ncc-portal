@@ -1,0 +1,77 @@
+import { Router } from 'express';
+import { run, tx } from '../db.js';
+import { html } from '../html.js';
+import { page, field, Oops } from '../layout.js';
+import { login, startSession, endSession, limiter, checkPassword, hashPassword, setPassword, passwordProblem } from '../auth.js';
+import { str } from '../forms.js';
+
+const r = Router();
+export default r;
+
+r.get('/', (req, res) => {
+  if (!req.user) return res.redirect('/login');
+  if (req.user.must_change) return res.redirect('/password');
+  res.redirect(req.user.role === 'ano' ? '/ano' : '/me');
+});
+
+const loginPage = (req, error, username = '') => page(req, {
+  title: 'Log in',
+  body: html`${error && html`<p class="error" role="alert">${error}</p>`}
+  <form method="post" action="/login" class="stack narrow">
+  ${field('Regimental number or temporary ID', html`<input name="username" value="${username}" autocomplete="username" autocapitalize="characters" required autofocus>`, 'New cadets use the temporary ID from the ANO, like NCC2026-014.')}
+  ${field('Password', html`<input name="password" type="password" autocomplete="current-password" required>`)}
+  <button class="btn primary">Log in</button></form>
+  <p class="muted">Forgot your password? Ask the ANO to give you a new one.</p>`,
+});
+r.get('/login', (req, res) => (req.user ? res.redirect('/') : res.send(loginPage(req))));
+r.post('/login', async (req, res) => {
+  const username = str(req.body.username, 60);
+  const key = `${req.ip}|${username.toLowerCase()}`;
+  if (limiter.blocked(key)) return res.status(429).send(loginPage(req, 'Too many wrong tries. Wait 15 minutes, then try again.', username));
+  limiter.fail(key); // counted first, so many tries at once cannot slip through
+  const u = await login(username, str(req.body.password, 200));
+  if (!u) return res.status(401).send(loginPage(req, 'That login and password do not match.', username));
+  limiter.clear(key);
+  endSession(req, res);
+  startSession(res, u.id);
+  res.redirect(303, '/');
+});
+r.post('/logout', (req, res) => { endSession(req, res); res.redirect(303, '/login'); });
+
+const pwPage = (req, error) => page(req, {
+  title: req.user.must_change ? 'Choose your own password' : 'Change password',
+  body: html`${error && html`<p class="error" role="alert">${error}</p>`}
+  <form method="post" action="/password" class="stack narrow">
+  ${field(req.user.must_change ? 'Temporary password' : 'Current password', html`<input name="current" type="password" autocomplete="current-password" required>`)}
+  ${field('New password', html`<input name="next" type="password" minlength="10" autocomplete="new-password" required>`, 'At least 10 characters.')}
+  ${field('New password again', html`<input name="again" type="password" minlength="10" autocomplete="new-password" required>`)}
+  <button class="btn primary">Save password</button></form>
+  ${req.user.must_change && html`<form method="post" action="/logout"><button class="linkish">Log out</button></form>`}`,
+});
+r.use('/password', (req, res, next) => (req.user ? next() : res.redirect('/login')));
+r.get('/password', (req, res) => res.send(pwPage(req)));
+r.post('/password', async (req, res) => {
+  const { user } = req;
+  const [current, next, again] = [req.body.current, req.body.next, req.body.again].map((v) => str(v, 201));
+  const key = `pw|${user.id}`;
+  if (limiter.blocked(key)) throw new Oops('Too many wrong tries. Wait 15 minutes, then try again.', 429);
+  limiter.fail(key);
+  let error = null;
+  if (!(await checkPassword(current, user.password_hash))) error = 'The current password is not right.';
+  else {
+    limiter.clear(key);
+    error = passwordProblem(next) || (next !== again ? 'The two new passwords are different.' : null)
+      || (next === current ? 'Choose a password that is different from the current one.' : null);
+  }
+  if (error) return res.status(400).send(pwPage(req, error));
+  const hash = await hashPassword(next);
+  tx(() => {
+    setPassword(user.id, hash, false);
+    if (user.role === 'ano' && user.replaces) { // a handover is finished: only the new ANO's login stays
+      run("DELETE FROM users WHERE role = 'ano' AND id <> ?", user.id);
+      run('UPDATE users SET replaces = 0 WHERE id = ?', user.id);
+    }
+  });
+  startSession(res, user.id);
+  res.done('/', 'Password saved.');
+});
