@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { run, tx } from '../db.js';
+import { get, run, tx } from '../db.js';
 import { html } from '../html.js';
 import { page, field, Oops } from '../layout.js';
 import { login, startSession, endSession, limiter, checkPassword, hashPassword, setPassword, passwordProblem } from '../auth.js';
 import { str } from '../forms.js';
+import { DEMO } from '../config.js';
 
 const r = Router();
 export default r;
@@ -16,7 +17,11 @@ r.get('/', (req, res) => {
 
 const loginPage = (req, error, username = '') => page(req, {
   title: 'Log in',
-  body: html`${error && html`<p class="error" role="alert">${error}</p>`}
+  body: html`${DEMO && html`<form method="post" action="/demo"><p>Look around without a password:</p>
+  <div class="row"><button class="btn primary" name="as" value="ano">Open as the ANO</button>
+  <button class="btn primary" name="as" value="cadet">Open as a cadet</button></div></form>
+  <h2>Or with a password</h2>`}
+  ${error && html`<p class="error" role="alert">${error}</p>`}
   <form method="post" action="/login" class="stack narrow">
   ${field('Regimental number or temporary ID', html`<input name="username" value="${username}" autocomplete="username" autocapitalize="characters" required autofocus>`, 'New cadets use the temporary ID from the ANO, like NCC2026-014.')}
   ${field('Password', html`<input name="password" type="password" autocomplete="current-password" required>`)}
@@ -32,6 +37,15 @@ r.post('/login', async (req, res) => {
   const u = await login(username, str(req.body.password, 200));
   if (!u) return res.status(401).send(loginPage(req, 'That login and password do not match.', username));
   limiter.clear(key);
+  endSession(req, res);
+  startSession(res, u.id);
+  res.redirect(303, '/');
+});
+if (DEMO) r.post('/demo', (req, res) => {
+  const u = req.body.as === 'cadet'
+    ? get('SELECT u.id FROM users u JOIN cadets c ON c.id = u.cadet_id WHERE c.active = 1 ORDER BY c.batch, c.id')
+    : get("SELECT id FROM users WHERE role = 'ano' ORDER BY id");
+  if (!u) throw new Oops('Somebody has just removed this login. Try the other one.');
   endSession(req, res);
   startSession(res, u.id);
   res.redirect(303, '/');

@@ -17,6 +17,10 @@ Open http://localhost:3210. Every demo cadet is made up. The password for all de
 - Cadets: `DEMO<batch>SD001`, `DEMO<batch>SW002` and so on. Find the numbers on the ANO's Cadets page.
   Number 001 of the oldest batch is pinned for a last camp.
 
+**Online:** `vercel.json` and `api/index.js` run the same demo on Vercel. Import the repository there; no settings are needed.
+The made-up cadets are created whenever Vercel starts a fresh copy, so changes by visitors disappear after a while.
+Never use this for real cadets: they need a server that keeps its files.
+
 ## Use it for real
 ```
 npm run create-ano -- <username>

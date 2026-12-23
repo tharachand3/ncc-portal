@@ -75,3 +75,9 @@ test('text typed by people is shown as text, not run as code', async () => {
   const page = await sir.text(`/ano/cadets/${c.id}`);
   assert.ok(!page.includes('<img src=x') && page.includes('&lt;img src=x'));
 });
+test('the real portal has no way in without a password', async () => {
+  const v = await visitor();
+  assert.doesNotMatch(await v.text('/login'), /Open as/);
+  assert.equal((await v.post('/demo', { as: 'ano' })).status, 404);
+  assert.equal(new URL((await v.get('/ano')).headers.get('location'), base).pathname, '/login');
+});

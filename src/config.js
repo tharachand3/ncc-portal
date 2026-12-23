@@ -5,7 +5,8 @@ export const TIME_ZONE = 'Asia/Kolkata';
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || 'data');
 export const FILES_DIR = path.join(DATA_DIR, 'files');
 export const PORT = Number(process.env.PORT || 3000);
-export const DEMO = process.env.DEMO === '1';
+// The demo lets visitors in without a password, so it only works in a folder named for it.
+export const DEMO = process.env.DEMO === '1' && DATA_DIR.endsWith('demo');
 // Set HTTPS=1 when the site is served over https, so login cookies are https-only.
 export const HTTPS = process.env.HTTPS === '1';
 // Set TRUST_PROXY=1 when running behind nginx, Caddy or a hosting provider's proxy.

@@ -45,7 +45,7 @@ export function page(req, { title, body, actions, at }) {
   <form method="post" action="/logout"><button class="linkish">Log out</button></form></div></nav>`}
 </header>
 <main id="main">
-${DEMO && html`<p class="demo no-print">Demo site. Every cadet here is made up.</p>`}
+${DEMO && html`<p class="demo no-print">Demo site. Every cadet here is made up. Not an official website of SASTRA or the NCC.</p>`}
 ${req.note && html`<p class="note no-print" role="status">${req.note}</p>`}
 <div class="head"><h1>${title}</h1>${actions && html`<div class="actions no-print">${actions}</div>`}</div>
 ${body}
