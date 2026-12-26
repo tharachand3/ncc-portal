@@ -1,7 +1,9 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
-import { TRUST_PROXY, HTTPS } from './config.js';
+import { TRUST_PROXY, HTTPS, DATA_DIR } from './config.js';
+import { get } from './db.js';
 import { loadUser } from './auth.js';
 import { page, Oops } from './layout.js';
 import { html } from './html.js';
@@ -20,9 +22,16 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
+    'X-Robots-Tag': 'noindex, nofollow', // cadet records have no place in a search engine
   });
   if (HTTPS) res.set('Strict-Transport-Security', 'max-age=31536000');
   next();
+});
+// The host opens this to check that a new version works before people are sent to it.
+app.get('/health', (_req, res) => {
+  get('SELECT COUNT(*) n FROM settings');
+  fs.accessSync(DATA_DIR, fs.constants.W_OK);
+  res.set('Cache-Control', 'no-store').type('text').send('ok');
 });
 app.use('/static', express.static(path.join(root, 'public'), { maxAge: '1h' }));
 app.use('/static/font', express.static(

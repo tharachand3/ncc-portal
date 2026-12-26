@@ -84,3 +84,9 @@ test('the real portal has no way in without a password', async () => {
   const named = await fetch(`${base}/ano`, { redirect: 'manual', headers: { cookie: 'ncc_session=1-made-up' } });
   assert.equal(named.headers.get('location'), '/login');
 });
+test('the host can check the portal, and search engines are kept away', async () => {
+  const v = await visitor();
+  const h = await v.get('/health');
+  assert.deepEqual([h.status, await h.text()], [200, 'ok']);
+  assert.match((await v.get('/login')).headers.get('x-robots-tag'), /noindex/);
+});
