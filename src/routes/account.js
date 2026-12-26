@@ -26,7 +26,7 @@ const loginPage = (req, error, username = '') => page(req, {
  ${!DEMO && !hasAno() && html`<p class="tip"><span>This portal is new. No one has a login yet.</span>${setupOpen() ? html`<a class="btn small" href="/setup">Set up the ANO’s login</a>` : html`<span>The person who looks after the server has to set the setup key first.</span>`}</p>`}
   ${error && html`<p class="error" role="alert">${error}</p>`}
   <form method="post" action="/login" class="stack narrow">
-  ${field('Regimental number or temporary ID', html`<input name="username" value="${username}" autocomplete="username" autocapitalize="characters" required autofocus>`, 'New cadets use the temporary ID from the ANO, like NCC2026-014.')}
+  ${field('Username', html`<input name="username" value="${username}" autocomplete="username" autocapitalize="characters" required autofocus>`, 'Cadets: your regimental number, or the temporary ID from the ANO, like NCC2026-014. ANO: the username you chose.')}
   ${field('Password', html`<input name="password" type="password" autocomplete="current-password" required>`)}
   <button class="btn primary">Log in</button></form>
   <p class="muted">Forgot your password? Ask the ANO to give you a new one.</p>
