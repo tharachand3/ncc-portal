@@ -30,6 +30,12 @@ export const passwordProblem = (pw) =>
   typeof pw !== 'string' || pw.length < 10 ? 'Use at least 10 characters.'
     : pw.length > 200 ? 'Use at most 200 characters.' : null;
 
+/** A login name for the ANO: 3 to 30 letters or numbers, starting with a letter. */
+export const readUsername = (v) => {
+  const name = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return /^[a-z][a-z0-9._-]{2,29}$/.test(name) ? name : null;
+};
+
 export async function login(username, password) {
   const u = get('SELECT u.*, c.active FROM users u LEFT JOIN cadets c ON c.id = u.cadet_id WHERE u.username = ? OR c.temp_id = ?', username, username);
   const ok = await checkPassword(password, u ? u.password_hash : dummy);

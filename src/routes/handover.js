@@ -4,7 +4,7 @@ import { get, run, tx } from '../db.js';
 import { html } from '../html.js';
 import { page, field, Oops } from '../layout.js';
 import { str } from '../forms.js';
-import { checkPassword, hashPassword, tempPassword, limiter } from '../auth.js';
+import { checkPassword, hashPassword, tempPassword, limiter, readUsername } from '../auth.js';
 
 const r = Router();
 export default r;
@@ -24,13 +24,13 @@ r.get('/', (req, res) => {
   }));
 });
 r.post('/', async (req, res) => {
-  const name = str(req.body.username, 31).toLowerCase();
+  const name = readUsername(req.body.username);
   const key = `pw|${req.user.id}`;
   if (limiter.blocked(key)) throw new Oops('Too many wrong tries. Wait 15 minutes, then try again.', 429);
   limiter.fail(key);
   if (!(await checkPassword(str(req.body.password, 201), req.user.password_hash))) throw new Oops('Your password is not right. Nothing was changed.');
   limiter.clear(key);
-  if (!/^[a-z][a-z0-9._-]{2,29}$/.test(name)) throw new Oops('The username needs 3 to 30 letters or numbers, and starts with a letter.');
+  if (!name) throw new Oops('The username needs 3 to 30 letters or numbers, and starts with a letter.');
   const password = tempPassword();
   const hash = await hashPassword(password);
   tx(() => {
