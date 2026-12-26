@@ -8,11 +8,11 @@ const add = (u) => { const s = shape(u); const n = seen.get(s) || 0; if (n < 1 &
 queue.forEach((u) => seen.set(shape(u), 1));
 const show = (u) => new Promise((done) => {
   const f = document.createElement('iframe'); f.style.cssText = `border:0;width:${W}px;height:800px;position:absolute;left:-2000px;top:0`;
-  f.onload = () => setTimeout(() => done(f), 60); f.src = u; document.body.append(f);
+  const t = setTimeout(() => done(f), 9000); f.onload = () => { clearTimeout(t); setTimeout(() => done(f), 60); }; f.src = u; document.body.append(f);
 });
 const check = async (u) => {
   const f = await show(u); const doc = f.contentDocument; const win = f.contentWindow; const found = [];
-  if (!doc || !doc.body) { lines.push(`${u}  COULD NOT OPEN`); f.remove(); return; }
+  if (!doc || !doc.body || !doc.body.children.length) { lines.push(`${u}  NOT A PAGE (a download)`); f.remove(); return; }
   doc.documentElement.style.scrollbarWidth = 'none';
   const root = doc.documentElement; const over = root.scrollWidth - root.clientWidth;
   const inScroller = (e) => { for (let p = e.parentElement; p && p !== doc.body; p = p.parentElement) { const o = win.getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return true; } return false; };
