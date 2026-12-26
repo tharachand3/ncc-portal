@@ -1,17 +1,32 @@
 
 const d = document.body.dataset;
 const enter = () => (d.as ? fetch('/demo', { method: 'POST', body: new URLSearchParams({ as: d.as }) }) : Promise.resolve());
-enter().then(() => {
-  for (const u of d.u.split('|')) {
-    const f = document.createElement('iframe');
+const box = document.createElement('div'); box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'display:flex;gap:12px;align-items:flex-start'; document.body.append(box);
+const wait = (ms) => new Promise((k) => setTimeout(k, ms));
+enter().then(async () => {
+  let n = 0;
+  for (const raw of d.u.split('|')) {
+    const post = raw.startsWith('post:'); const u = post ? raw.slice(5) : raw;
+    const f = document.createElement('iframe'); f.name = `f${n++}`;
     f.style.cssText = `flex:none;border:0;background:#fff;width:${d.w}px;height:700px`;
-    f.onload = () => {
-      const w = f.contentDocument;
+    const ready = new Promise((ok) => { f.onload = () => {
+      const w = f.contentDocument; if (!w || w.URL === 'about:blank') return;
       w.documentElement.style.scrollbarWidth = 'none';
+      for (const e of w.querySelectorAll('.scroll, .tabs')) e.style.scrollbarWidth = 'none';
+      if (d.print) for (const sh of w.styleSheets) for (const r of sh.cssRules) if (r.media) { if (r.media.mediaText === 'print') r.media.mediaText = 'all'; else if (/screen/.test(r.media.mediaText)) r.media.mediaText = 'not all'; }
       f.style.height = '700px';
-      setTimeout(() => { f.style.height = `${Math.max(600, w.documentElement.scrollHeight)}px`; }, 150);
-    };
-    f.src = u;
-    document.body.append(f);
+      setTimeout(() => { f.style.height = `${Math.max(500, w.documentElement.scrollHeight)}px`; ok(); }, 500);
+    }; });
+    if (!post) f.src = u;
+    box.append(f);
+    if (post) {
+      const x = new URL(u, location.origin); const form = document.createElement('form');
+      form.method = 'post'; form.action = x.pathname; form.target = f.name; form.hidden = true;
+      for (const [k, v] of x.searchParams) { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; form.append(i); }
+      document.body.append(form); form.submit();
+    }
+    await Promise.race([ready, wait(6000)]);
   }
+  document.title = 'READY';
+  const p = document.createElement('p'); p.textContent = 'READY'; p.style.cssText = 'position:absolute;left:-999px'; document.body.append(p);
 });
