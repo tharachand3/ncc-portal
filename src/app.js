@@ -11,6 +11,7 @@ import account from './routes/account.js';
 import setup from './routes/setup.js';
 import ano from './routes/ano.js';
 import cadet from './routes/cadet.js';
+import { dailyCopy } from './routes/backups.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 export const app = express();
@@ -48,6 +49,7 @@ app.use((req, res, next) => {
 });
 app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 app.use(express.urlencoded({ extended: false, limit: '300kb', parameterLimit: 5000 }));
+app.use((_req, _res, next) => { dailyCopy(); next(); });
 app.use(loadUser);
 app.use((req, res, next) => {
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)ncc_note=([^;]*)/);
