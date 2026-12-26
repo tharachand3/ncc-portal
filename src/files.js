@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import multer from 'multer';
 import { FILES_DIR } from './config.js';
+import { Oops } from './layout.js';
 
 const memory = (mb, files) => multer({
   storage: multer.memoryStorage(), defParamCharset: 'utf8', limits: { fileSize: mb * 1024 * 1024, files },
@@ -10,6 +11,7 @@ const memory = (mb, files) => multer({
 export const uploadDocs = memory(10, 5).array('files', 5);
 export const uploadPhotos = memory(8, 6).array('files', 6);
 export const uploadSheet = memory(3, 1).single('file');
+export const uploadBackup = memory(100, 1).single('file');
 
 /** Look at the actual bytes, not the file name. */
 export function sniff(b) {
@@ -28,7 +30,13 @@ export const DOC_EXT = {
 export const docAllowed = (f) => DOC_EXT[path.extname(f.originalname).toLowerCase()] === sniff(f.buffer);
 export const cleanName = (s) => s.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._()-]/gu, '_').replace(/^\.+/, '').slice(-120) || 'file';
 
+/** Room on the server's disk, in bytes. */
+export const room = () => { const s = fs.statfsSync(FILES_DIR); return { free: s.bavail * s.bsize, all: s.blocks * s.bsize }; };
+// Uploads stop while there is still room to write attendance. A full disk would stop everything.
+const SPARE = 60 * 1024 * 1024;
+
 export function store(buffer) {
+  if (room().free - buffer.length < SPARE) throw new Oops('The portal is almost out of storage, so nothing was uploaded. Tell the ANO. Everything else still works.', 507);
   const name = crypto.randomUUID();
   fs.writeFileSync(path.join(FILES_DIR, name), buffer, { flag: 'wx' });
   return name;
