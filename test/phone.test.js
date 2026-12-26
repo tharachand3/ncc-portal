@@ -21,3 +21,14 @@ test('names in a list to choose from never lie on top of each other', () => {
   // Without this the rows of the list are squeezed to one line each, while a long name needs two.
   assert.match(css, /\.picker \{[^}]*grid-auto-rows: max-content/);
 });
+
+test('a rank is chosen beside the name and points of the cadet', async () => {
+  const c = cadet({ name: 'Bhuvaneshwari Ramanathan', batch: 2031 });
+  const page = await (await visitor('sir')).text('/ano/ranks?batch=2031');
+  const row = page.match(new RegExp(`<tr>(?:(?!</tr>).)*name="r${c.id}"(?:(?!</tr>).)*</tr>`, 's'))[0];
+  assert.match(row, new RegExp(`<td class="no">${c.reg_no}</td>`));
+  assert.match(row, /<td class="name">Bhuvaneshwari Ramanathan<\/td>/);
+  assert.match(row, /<td class="n sum">0<\/td><td class="new"><select/);
+  // On a phone only these are shown, so the name must be one of them.
+  assert.match(css, /\.sheet td:is\([^)]*\.name[^)]*\.new\) \{ display: block/);
+});
