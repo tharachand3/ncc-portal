@@ -215,6 +215,7 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 .editing td[data-mark] { padding: 2px; } .editing td button { display: block; width: 100%; min-width: 2.6rem; min-height: 36px; font: inherit; color: inherit; background: none; border: 1px solid rgb(0 0 0 / .16); border-radius: var(--cut); cursor: pointer; } .editing td button:hover { border-color: var(--ink); color: var(--ink); }
 .editing td.changed button { border: 2px solid var(--ink); font-weight: 700; color: var(--ink); }
 .register td.kA { background: var(--bad-bg); color: var(--bad); font-weight: 700; } .register td.kOD { background: #d3e6f7; color: #0b3f69; font-weight: 650; }
+.logins td:first-child { font-weight: 600; } .logins td + td { white-space: nowrap; } .logins code { font-size: 1.05em; }
 .day strong { white-space: nowrap; }
 .days td:nth-child(2), .days td:nth-child(3) { width: 8.5rem; }
 .tag { display: inline-block; font-size: .82rem; font-weight: 600; padding: .16rem .65rem; border-radius: 999px; background: #f0f0f2; color: var(--ink); white-space: nowrap; } p .tag, li > .tag { white-space: normal; }
@@ -282,6 +283,7 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
   .stackable, .stackable tbody { display: block; } .stackable thead { display: none; }
   .stackable tr { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--line); }
   .stackable td, .stackable td:nth-child(n) { display: block; padding: 0; border: 0; width: auto; flex: 1 1 7rem; } .stackable td:first-child { flex-basis: 100%; }
+  .logins tbody { padding: 0 1rem; } .logins tr { gap: .2rem .8rem; } .logins tr:last-child { border-bottom: 0; }
   .grid td:nth-child(2) input { min-width: 10rem; }
   .figures > div { flex-basis: 45%; } .muster .date { flex: 1 1 40%; padding: .8rem 1rem; } .date span { font-size: 3rem; } .strength { flex: 1 1 55%; justify-content: center; padding: .8rem; gap: 1rem; } .orders { order: 3; flex-basis: 100%; padding: 1rem; }
   /* Wide tables move sideways under the name, so it is always clear whose row it is */

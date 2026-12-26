@@ -97,8 +97,9 @@ export const loginSheet = (req, res, rows) => res.send(page(req, {
   title: rows.length === 1 ? 'New login' : `${rows.length} new logins`,
   actions: html`<button type="button" class="btn primary js" data-print>Print</button>`,
   body: html`<p class="error">Print or copy this now. The passwords are not shown again. Each cadet chooses their own at first login.</p>
-  <table><thead><tr><th>Name</th><th>Login</th><th>Temporary password</th></tr></thead>
-  <tbody>${rows.map((x) => html`<tr><td>${x.name}</td><td>${x.login}</td><td><code>${x.password}</code></td></tr>`)}</tbody></table>
+  <p>Cadets log in at <strong>${req.headers.host}</strong> with the username and temporary password below.</p>
+  <table class="stackable logins"><thead><tr><th>Name</th><th>Username</th><th>Temporary password</th></tr></thead>
+  <tbody>${rows.map((x) => html`<tr><td>${x.name}</td><td><small class="small-only">Username</small>${x.login}</td><td><small class="small-only">Temporary password</small><code>${x.password}</code></td></tr>`)}</tbody></table>
   <p class="no-print"><a class="btn" href="/ano/cadets">Go to cadets</a></p>`,
 }));
 

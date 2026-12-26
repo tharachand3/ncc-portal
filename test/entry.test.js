@@ -41,7 +41,7 @@ test('names sheet: add without numbers, replace a dropout, then add numbers', as
   assert.deepEqual(list().map((c) => c.name), ['Bala S', 'Devi R', 'Chandru M']);
 
   const made = await (await sir.post('/ano/cadets/logins')).text();
-  const temp = made.match(/Bala S<\/td><td>([^<]+)<\/td><td><code>([^<]+)/);
+  const temp = made.match(/Bala S<\/td><td><small[^>]*>Username<\/small>([^<]+)<\/td><td><small[^>]*>Temporary password<\/small><code>([^<]+)/);
   assert.equal(temp[1], b.temp_id);
   const c = list()[2];
   const wrong = await sheet({ SD: [{ ...b, reg_no: `TN${batch}SWIA0001` }, { ...c, reg_no: `TN${batch}SDIA0002`, name: 'Changed' }], SW: [d] });

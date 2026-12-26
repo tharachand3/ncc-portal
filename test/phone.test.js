@@ -2,7 +2,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { cadet, visitor, stop } from './helper.js';
+import { base, cadet, visitor, stop } from './helper.js';
 
 after(stop);
 const words = (page) => page.replace(/<[^>]*>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -39,4 +39,12 @@ test('wide tables move sideways under the name of the cadet', async () => {
   const link = `<td class="name"><a href="/ano/cadets/${c.id}">`;
   for (const url of ['/ano/cadets?batch=2030', '/ano/previous/complete?batch=2030']) assert.ok((await v.text(url)).includes(link), url);
   assert.match(css, /table:not\(\.sheet\) \.name \{ position: sticky; left: 0/);
+});
+
+test('the page of new logins says where to log in, and what is what on a phone', async () => {
+  const v = await visitor('sir');
+  const page = await (await v.post('/ano/cadets/new', { name: 'New One', division: 'SD', batch: 2029, rank: 'CDT' })).text();
+  assert.ok(page.includes(`Cadets log in at <strong>${new URL(base).host}</strong>`));
+  assert.match(page, /<small class="small-only">Username<\/small>NCC2029-001<\/td>/);
+  assert.match(page, /<small class="small-only">Temporary password<\/small><code>[a-z0-9-]+<\/code>/);
 });

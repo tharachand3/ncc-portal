@@ -49,7 +49,7 @@ if (phase === 'first') {
   for (let i = 0; i < 6; i++) { names[`name_SD${i}`] = `Madeup Boy ${'ABCDEF'[i]}`; names[`course_SD${i}`] = 'CSE'; names[`name_SW${i}`] = `Madeup Girl ${'ABCDEF'[i]}`; names[`course_SW${i}`] = 'ECE'; }
   ok('12 names added on the sheet', (await sir.post('/ano/cadets/sheet', names)).status === 303);
   const made = await (await sir.post('/ano/cadets/logins')).text();
-  const rows = [...made.matchAll(/<tr><td>([^<]+)<\/td><td>([^<]+)<\/td><td><code>([^<]+)<\/code>/g)].map((m) => ({ name: m[1], login: m[2], pw: m[3] }));
+  const rows = [...made.matchAll(/<tr><td>([^<]+)<\/td><td><small[^>]*>[^<]*<\/small>([^<]+)<\/td><td><small[^>]*>[^<]*<\/small><code>([^<]+)<\/code>/g)].map((m) => ({ name: m[1], login: m[2], pw: m[3] }));
   ok('12 temporary logins made', rows.length === 12 && rows.every((r) => /^NCC\d{4}-\d{3}$/.test(r.login)));
   const list = await sir.text('/ano/cadets');
   const id = (name) => Number(list.match(new RegExp(`/ano/cadets/(\\d+)">${name}<`))[1]);
