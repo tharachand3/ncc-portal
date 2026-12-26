@@ -19,9 +19,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 16px/1.5 Archivo, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -.005em; color: var(--ink); background: var(--canvas); font-variant-numeric: tabular-nums; }
-/* Vignette: one even tone, a little darker only at the corners, so no page looks brighter than another */
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 55% 50%, transparent 62%, rgb(15 30 23 / .14)); }
-h1, h2, h3 { font-size: 1.1rem; font-weight: 650; letter-spacing: -.015em; }
+/* A faint wash of the NCC colours behind everything. It is what gives the frosted glass something to blur. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(40rem 30rem at 0% 0%, rgb(208 20 44 / .09), transparent 70%), radial-gradient(46rem 34rem at 100% 0%, rgb(105 183 232 / .16), transparent 70%), radial-gradient(50rem 30rem at 60% 110%, rgb(19 35 91 / .07), transparent 70%); }
 h1 { font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem); font-weight: 700; letter-spacing: -.032em; }
 h2 { font-size: 1.3rem; font-weight: 650; letter-spacing: -.02em; margin: 2.4rem 0 .8rem; }
 h3 { font-size: 1.1rem; font-weight: 700; }
