@@ -117,7 +117,7 @@ input[type=checkbox], input[type=radio] { width: 1.15rem; height: 1.15rem; accen
 fieldset { border: 0; border-radius: var(--cut); padding: 1.15rem 1.3rem 1.3rem; margin: 0; display: grid; gap: .8rem; min-width: 0; background: var(--paper); box-shadow: var(--raise); }
 legend { float: left; width: 100%; font-size: 1.05rem; font-weight: 650; letter-spacing: -.015em; padding: 0; } legend + * { clear: both; }
 .check { display: inline-flex; gap: .55rem; align-items: center; min-height: 34px; } .check small { display: inline; }
-.picker { display: grid; max-height: 20rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: .5rem .75rem; background: #fff; } .short { max-height: 13rem; }
+.picker { display: grid; grid-auto-rows: max-content; gap: .3rem 0; max-height: 20rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: .5rem .75rem; background: #fff; } .short { max-height: 13rem; }
 details { margin: .9rem 0; } summary { cursor: pointer; font-weight: 600; color: var(--link); padding: .4rem 0; }
 .datebox { position: relative; display: flex; gap: .4rem; }
 .datebox input[type=date] { position: absolute; right: 0; bottom: 0; width: 6rem; opacity: 0; pointer-events: none; }
