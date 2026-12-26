@@ -22,6 +22,9 @@ test('a batch that has finished is not offered again', async () => {
 test('every page of the menu opens on an empty portal', async () => {
   db.run('DELETE FROM cadets');
   const v = await visitor('sir');
+  const helpers = await v.text('/ano/helpers');
+  assert.match(helpers, /Add the names of your cadets first/);
+  assert.ok(!helpers.includes('Give this work'), 'no form without anyone to choose');
   const home = await v.text('/ano');
   const links = [...new Set([...home.matchAll(/href="(\/[^"#]+)"/g)].map((m) => m[1]).filter((u) => !u.startsWith('/static')))];
   assert.ok(links.length > 10);
