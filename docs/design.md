@@ -10,7 +10,10 @@ using it, the college may adopt it and connect MIS later. Nothing depends on MIS
 ## Look
 - Times are quiet: plain text with one or two small stripes (1 or 2 parades) and at most a pale tint. No solid colour blocks; the Cadets page is the model. Strong red is only for warnings, absence and low attendance.
 - Lists of dated things start with the day block (`dayBlock`), then the time (`slot`). Do not write dates inside sentences in a list.
-- Beret green is the frame and buttons. Corners are 2px. Shadows and the page vignette are set once in `style.css`.
+- Ink (#1d1d1f) and white do the work: the main button is ink, others are white pills. The NCC red, navy and sky appear only as accents: the faint colour wash behind the page, the Today panel's glow and the brand mark.
+- The menu and the save bar are frosted glass over that wash. Browsers without blur get solid white.
+- Corners: 14px for cards, 20 to 24px for the large panels, fully round for buttons, tags and tabs. Shadows are set once in `style.css` (`--raise`, `--lift`).
+- Today is marked in red, as on a calendar. Pages rise in briefly; nothing moves for people who ask for reduced motion.
 
 ## Who
 - **ANO**: runs everything.
@@ -27,6 +30,9 @@ using it, the college may adopt it and connect MIS later. Nothing depends on MIS
 - Year I/II/III comes from the batch year and the academic year start month (June).
 - Ranks are never automatic. The site sorts by points; the ANO chooses.
 - An issued rank list is a frozen copy. Later changes do not alter it.
+
+## New look (26 December 2026)
+A calmer, product-like look in place of the beret-green frame. Only `style.css` changed; every page, form and rule works as before.
 
 ## Changes after first feedback (22 December 2026)
 - Leave is gone. Marks are Present, Absent and OD. OD counts as present in the
