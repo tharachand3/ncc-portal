@@ -1,12 +1,18 @@
-import { statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { html, raw } from './html.js';
 import { DEMO } from './config.js';
 import { fRange, fDate, daysInclusive, fSpan, dayParts, weekday, addDays, today } from './dates.js';
 import { all, get } from './db.js';
 
 /** An error whose message is meant for the person using the site. */
-// The file's time is part of its address, so browsers fetch a changed file at once.
-const stamp = (f) => Math.round(statSync(new URL(`../public/${f}`, import.meta.url)).mtimeMs).toString(36);
+// A short fingerprint of the file is part of its address, so browsers fetch a changed file at once.
+// The file's time was used before, but hosts such as Vercel give every file the same time, so old styles stayed cached.
+const stamps = new Map();
+const stamp = (f) => {
+  if (!stamps.has(f)) stamps.set(f, createHash('sha1').update(readFileSync(new URL(`../public/${f}`, import.meta.url))).digest('hex').slice(0, 10));
+  return stamps.get(f);
+};
 
 export class Oops extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
