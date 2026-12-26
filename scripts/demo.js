@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const dir = process.env.DEMO_DIR || 'data-demo';
 if (!dir.endsWith('demo')) throw new Error('DEMO_DIR must end in "demo".');
 process.env.DATA_DIR = dir;
-try { for (const f of ['ncc.db', 'ncc.db-wal', 'ncc.db-shm', 'files']) fs.rmSync(`${dir}/${f}`, { recursive: true, force: true }); } catch {
+try { for (const f of ['ncc.db', 'ncc.db-wal', 'ncc.db-shm', 'files', 'backups', 'version.txt']) fs.rmSync(`${dir}/${f}`, { recursive: true, force: true }); } catch {
   console.error('The demo is running. Stop it first, then run this again.');
   process.exit(1);
 }
