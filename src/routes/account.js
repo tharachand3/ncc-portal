@@ -27,7 +27,8 @@ const loginPage = (req, error, username = '') => page(req, {
   ${field('Regimental number or temporary ID', html`<input name="username" value="${username}" autocomplete="username" autocapitalize="characters" required autofocus>`, 'New cadets use the temporary ID from the ANO, like NCC2026-014.')}
   ${field('Password', html`<input name="password" type="password" autocomplete="current-password" required>`)}
   <button class="btn primary">Log in</button></form>
-  <p class="muted">Forgot your password? Ask the ANO to give you a new one.</p>`,
+  <p class="muted">Forgot your password? Ask the ANO to give you a new one.</p>
+  ${!DEMO && html`<p class="muted">For this unit's ANO and cadets. Not yet an official website of SASTRA or the NCC.</p>`}`,
 });
 r.get('/login', (req, res) => (req.user ? res.redirect('/') : res.send(loginPage(req))));
 r.post('/login', async (req, res) => {

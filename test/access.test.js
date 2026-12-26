@@ -78,6 +78,7 @@ test('text typed by people is shown as text, not run as code', async () => {
 test('the real portal has no way in without a password', async () => {
   const v = await visitor();
   assert.doesNotMatch(await v.text('/login'), /Open as/);
+  assert.match(await v.text('/login'), /Not yet an official website/); // remove this line and the text once the college approves
   assert.equal((await v.post('/demo', { as: 'ano' })).status, 404);
   assert.equal(new URL((await v.get('/ano')).headers.get('location'), base).pathname, '/login');
   // The demo also trusts a login that names its user. The real portal must not.
