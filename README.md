@@ -59,6 +59,8 @@ and does not start if there is no volume.
 2. Open `/setup` on the portal. Type the key, and let the ANO choose a username and password. No one else sees the password.
 3. The key works once. If the ANO forgets the password later, set a new `SETUP_KEY` and open `/setup` again.
 
+See `docs/first-day.md` for the first day, step by step.
+
 ### Backups
 All records live in the data folder. Never commit or share it. The portal copies them to `backups/` inside that folder once a day
 when it is used, and before each new version starts. **These copies are on the same disk**, so the ANO should also download one every
