@@ -197,7 +197,7 @@ table { border-collapse: collapse; width: 100%; } main > table { background: var
 th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
 .scroll thead th { font-size: .84rem; font-weight: 600; color: var(--soft); vertical-align: bottom; background: #fafafc; border-bottom: 1px solid var(--line); }
 tbody tr:hover > * { background: #f7f7f9; } tbody tr:last-child > * { border-bottom: 0; } tfoot th, tfoot td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 700; font-size: 1.1rem; }
-tbody th { font-weight: 550; } td a, tbody th a { font-weight: 650; } .n { text-align: right; } td.low { color: var(--red); font-weight: 700; }
+tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decoration: none; } td a:hover, tbody th a:hover { text-decoration: underline; } .n { text-align: right; } td.low { color: var(--red); font-weight: 700; }
 .group th, tbody tr.group:hover th { background: #f2f2f4; color: var(--ink); font-weight: 650; font-size: .92rem; }
 .stackable tr:hover > *, .grid tr:hover > * { background: none; }
 .sheet th, .sheet td { border-right: 1px solid var(--line-soft); padding: .4rem .5rem; } .sheet thead th { font-size: .82rem; min-width: 3.6rem; } .sheet select { width: 6.5rem; }
