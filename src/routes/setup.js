@@ -19,8 +19,8 @@ export const setupOpen = () => !DEMO && !used && SETUP_KEY.length >= LONG_ENOUGH
 /** The ANO in charge. During a handover there can be a second login that is still waiting. */
 const ano = () => get("SELECT id, username FROM users WHERE role = 'ano' ORDER BY must_change, id");
 
-const view = (req, error, username = '') => {
-  const old = ano();
+export const view = (req, error, username = '') => {
+  const old = DEMO ? null : ano();
   return page(req, {
     title: old ? 'New password for the ANO' : 'Set up the ANO’s login',
     body: html`<p class="lead">${old ? 'For an ANO who cannot log in any more. The username and every record stay as they are.' : 'This portal is new and empty. The ANO chooses a username and a password here, once.'}</p>

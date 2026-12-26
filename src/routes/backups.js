@@ -88,16 +88,17 @@ async function sure(req) {
   if (!(await checkPassword(str(req.body.password, 201), req.user.password_hash))) throw new Oops('Your password is not right. Nothing was changed.');
   limiter.clear(key);
 }
+export const restoring = (req) => page({ ...req, user: null, originalUrl: req.originalUrl }, {
+    title: 'Putting the copy back',
+    body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,
+  });
 function goBack(req, res, dir) {
   const problem = problemWith(path.join(dir, 'ncc.db'));
   if (problem) throw new Oops(`${problem} Nothing was changed.`);
   backup('restore');
   stage(dir);
   res.on('finish', () => setTimeout(() => restart.now(), 200));
-  res.set('Connection', 'close').send(page({ ...req, user: null, originalUrl: req.originalUrl }, {
-    title: 'Putting the copy back',
-    body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,
-  }));
+  res.set('Connection', 'close').send(restoring(req));
 }
 r.get('/:id/restore', (req, res) => {
   const b = pick(req);

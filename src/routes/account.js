@@ -16,7 +16,7 @@ r.get('/', (req, res) => {
   res.redirect(req.user.role === 'ano' ? '/ano' : '/me');
 });
 
-const loginPage = (req, error, username = '') => page(req, {
+export const loginPage = (req, error, username = '') => page(req, {
   title: 'Log in',
   body: html`${DEMO && html`<form method="post" action="/demo"><p>Look around without a password:</p>
   <div class="row"><button class="btn primary" name="as" value="ano">Open as the ANO</button>
@@ -56,7 +56,7 @@ if (DEMO) r.post('/demo', (req, res) => {
 });
 r.post('/logout', (req, res) => { endSession(req, res); res.redirect(303, '/login'); });
 
-const pwPage = (req, error) => page(req, {
+export const pwPage = (req, error) => page(req, {
   title: req.user.must_change ? 'Choose your own password' : 'Change password',
   body: html`${error && html`<p class="error" role="alert">${error}</p>`}
   <form method="post" action="/password" class="stack narrow">

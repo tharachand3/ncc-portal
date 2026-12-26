@@ -7,11 +7,11 @@ import { get } from './db.js';
 import { loadUser } from './auth.js';
 import { page, Oops } from './layout.js';
 import { html } from './html.js';
-import account from './routes/account.js';
-import setup from './routes/setup.js';
+import account, * as look from './routes/account.js';
+import setup, { view as lookSetup } from './routes/setup.js';
 import ano from './routes/ano.js';
 import cadet from './routes/cadet.js';
-import { dailyCopy } from './routes/backups.js';
+import { dailyCopy, restoring as lookRestoring } from './routes/backups.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 export const app = express();
@@ -20,7 +20,7 @@ if (TRUST_PROXY) app.set('trust proxy', 1);
 
 app.use((req, res, next) => {
   res.set({
-    'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
@@ -65,6 +65,20 @@ app.use((req, res, next) => {
   next();
 });
 
+// ---- For looking at pages in a 390 px phone frame. Never merged. ----
+app.get('/phone', (req, res) => res.set('Content-Security-Policy', "default-src 'self'; style-src 'unsafe-inline'").send(`<!doctype html><title>phone</title><body style="margin:0;background:#888"><iframe name="f" src="${String(req.query.u || '/').replace(/"/g, '')}" style="width:${Number(req.query.w) || 390}px;height:${Number(req.query.h) || 980}px;border:0;background:#fff;display:block"></iframe>`));
+app.get('/look/:what', (req, res) => {
+  const anon = { ...req, user: null, originalUrl: '/login', note: null };
+  const first = { ...req, user: { id: 1, role: 'cadet', must_change: 1, tasks: [] }, originalUrl: '/password', note: null };
+  const views = {
+    'login-error': () => look.loginPage(anon, 'That login and password do not match.', 'ano2026'),
+    'login-locked': () => look.loginPage(anon, 'Too many wrong tries. Wait 15 minutes, then try again.', 'ano2026'),
+    'first-password': () => look.pwPage(first), 'first-password-error': () => look.pwPage(first, 'The two new passwords are different.'),
+    setup: () => lookSetup(anon), 'setup-error': () => lookSetup(anon, 'The setup key is not right.', 'ano2026'),
+    restoring: () => lookRestoring(anon),
+  };
+  res.send(views[req.params.what]());
+});
 app.use('/setup', setup);
 app.use(account);
 app.use('/ano', ano);
