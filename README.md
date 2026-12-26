@@ -29,7 +29,8 @@ Never use this for real cadets: they need a server that keeps its files.
 npm run create-ano -- <username>
 npm start      # opens on port 3000
 ```
-The first command prints a temporary password. Run it again if the ANO forgets theirs.
+This is for your own computer. The first command prints a temporary password. Run it again if the ANO forgets theirs.
+On a hosting service use the setup page instead, see below.
 Then log in and:
 
 1. **Cadets, Add or edit names**: type or paste names. New cadets do not need a regimental number yet;
@@ -47,14 +48,30 @@ chooses a password. If the earlier ANO is not available, run `npm run create-ano
 Marks are P (present), A (absent) and OD (on duty, for example at a camp).
 OD does not lower the attendance percentage. It gives no parade points: the cadet gets the points of the camp instead.
 
-Settings for the server (environment variables): `PORT`, `DATA_DIR`, and `HTTPS=1` with `TRUST_PROXY=1`
+Settings for the server (environment variables): `PORT`, `DATA_DIR`, `SETUP_KEY`, and `HTTPS=1` with `TRUST_PROXY=1`
 when it runs behind an https proxy. **Do not put real cadet data on a public site without https.**
 
-All records live in `data/`. Never commit or share that folder. `npm run backup` copies it to `backups/`,
-even while the portal is running. To restore, stop the portal and copy a backup's contents into an empty `data/`.
+### On a hosting service
+The host must have lasting storage (Railway calls it a volume). On Railway the portal keeps its records there by itself,
+and does not start if there is no volume.
+
+1. On the host's own page, set `SETUP_KEY` to a secret of 12 or more letters. Do not send it in a chat.
+2. Open `/setup` on the portal. Type the key, and let the ANO choose a username and password. No one else sees the password.
+3. The key works once. If the ANO forgets the password later, set a new `SETUP_KEY` and open `/setup` again.
+
+### Backups
+All records live in the data folder. Never commit or share it. The portal copies them to `backups/` inside that folder once a day
+when it is used, and before each new version starts. **These copies are on the same disk**, so the ANO should also download one every
+week: Settings, **Backups**. The same page puts a copy back, also on a brand new server. `npm run backup` makes a copy from the command line.
+
+### Updating a portal that is in use
+- `main` is for work. The real portal follows the branch `live`, so a push to `main` never touches it.
+- Try the change with `npm test` and `npm run demo` first. Then move `live` forward: `git push origin main:live`.
+- To go back, revert the commit and move `live` again, or redeploy the earlier version on the host. The records stay as they are.
+- Only add columns and tables. A change that removes or reshapes one needs a step in `upgrade()` in `src/db.js`.
 
 ## Code
 - `src/rules.js`: points, training years and camps attended. Start here.
-- `src/db.js`: tables. `src/routes/`: pages. `public/`: styles and small conveniences.
+- `src/db.js`: tables. `src/backups.js`: copies and going back to one. `src/routes/`: pages. `public/`: styles and small conveniences.
 - `public/typed-dates.js`: reads typed dates.
 - `npm test` runs the tests. `docs/design.md` explains the decisions.
