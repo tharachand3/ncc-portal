@@ -35,6 +35,14 @@ export const readUsername = (v) => {
   const name = typeof v === 'string' ? v.trim().toLowerCase() : '';
   return /^[a-z][a-z0-9._-]{2,29}$/.test(name) ? name : null;
 };
+/** Why the ANO cannot take this login name, or null. id is the ANO's own login, if there is one. */
+export const usernameProblem = (name, id = 0) => {
+  if (!name) return 'The username needs 3 to 30 letters or numbers, and starts with a letter.';
+  // NCC2026-014 is a cadet's temporary ID. Taking the next free one would stop that cadet from being added.
+  if (/^ncc\d{4}-/.test(name)) return 'Names like NCC2026-014 are kept for cadets. Choose another.';
+  if (get('SELECT 1 FROM users WHERE username = ? AND id <> ?', name, id) || get('SELECT 1 FROM cadets WHERE reg_no = ? OR temp_id = ?', name, name)) return 'That username is already used. Choose another.';
+  return null;
+};
 
 export async function login(username, password) {
   const u = get('SELECT u.*, c.active FROM users u LEFT JOIN cadets c ON c.id = u.cadet_id WHERE u.username = ? OR c.temp_id = ?', username, username);

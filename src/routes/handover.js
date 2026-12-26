@@ -4,7 +4,7 @@ import { get, run, tx } from '../db.js';
 import { html } from '../html.js';
 import { page, field, Oops } from '../layout.js';
 import { str } from '../forms.js';
-import { checkPassword, hashPassword, tempPassword, limiter, readUsername } from '../auth.js';
+import { checkPassword, hashPassword, tempPassword, limiter, readUsername, usernameProblem } from '../auth.js';
 
 const r = Router();
 export default r;
@@ -30,12 +30,12 @@ r.post('/', async (req, res) => {
   limiter.fail(key);
   if (!(await checkPassword(str(req.body.password, 201), req.user.password_hash))) throw new Oops('Your password is not right. Nothing was changed.');
   limiter.clear(key);
-  if (!name) throw new Oops('The username needs 3 to 30 letters or numbers, and starts with a letter.');
   const password = tempPassword();
   const hash = await hashPassword(password);
   tx(() => {
     run("DELETE FROM users WHERE role = 'ano' AND replaces = 1 AND must_change = 1 AND id <> ?", req.user.id);
-    if (get('SELECT 1 FROM users WHERE username = ?', name) || get('SELECT 1 FROM cadets WHERE reg_no = ? OR temp_id = ?', name, name)) throw new Oops('That username is already used. Choose another.');
+    const problem = usernameProblem(name);
+    if (problem) throw new Oops(problem);
     run("INSERT INTO users (username, password_hash, role, replaces) VALUES (?,?,'ano',1)", name, hash);
   });
   res.send(page(req, {
