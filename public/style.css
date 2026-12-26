@@ -34,7 +34,7 @@ small { display: block; color: var(--soft); font-size: .84rem; }
 .pre { white-space: pre-line; overflow-wrap: anywhere; }
 .sr, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip:focus { position: fixed; z-index: 9; background: #fff; padding: .75rem; }
-.count { display: inline-block; margin-left: .3rem; padding: 0 .45rem; background: var(--beret); color: #fff; font-size: 1rem; border-radius: var(--cut); }
+.count { display: inline-block; margin-left: .4rem; padding: .05rem .55rem; background: rgb(0 0 0 / .06); color: var(--soft); font-size: .8rem; font-weight: 600; letter-spacing: 0; vertical-align: .2em; border-radius: 999px; }
 
 /* Frame: frosted glass over the colour wash, so the menu feels light and the page shows through */
 .side { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); }
@@ -65,17 +65,18 @@ main { padding: 2rem 2.75rem 5rem; max-width: 100rem; min-width: 0; }
   .has-js .side nav:not(.open) { display: none; }
   main { padding: 1.25rem 1rem 4rem; }
 }
-/* Login and password: one sheet on dark cloth */
-.plain { min-height: 100vh; background: var(--beret); }
-.plain::before { background: radial-gradient(ellipse at 50% 38%, #3d6350, transparent 60%), radial-gradient(ellipse at 50% 50%, transparent 40%, rgb(0 0 0 / .6)); }
-.plain .side { background: none; padding: 1.25rem 1.5rem; border: 0; }
-.plain main { width: min(27rem, calc(100% - 2rem)); margin: 7vh auto 3rem; padding: 1.6rem 1.75rem 1.75rem; background: var(--paper); border-radius: var(--cut); border-top: 7px solid; border-image: linear-gradient(90deg, var(--red) 33.3%, #0c1c52 33.3% 66.6%, var(--sky) 66.6%) 1; box-shadow: 0 2px 3px rgb(0 0 0 / .5), 0 30px 50px -18px rgb(0 0 0 / .75); }
+/* Login and password: one glass card floating over the colour wash */
+.plain { min-height: 100vh; }
+.plain::before { background: radial-gradient(36rem 28rem at 15% 10%, rgb(208 20 44 / .16), transparent 70%), radial-gradient(40rem 30rem at 90% 20%, rgb(105 183 232 / .28), transparent 70%), radial-gradient(44rem 30rem at 50% 100%, rgb(19 35 91 / .14), transparent 70%); }
+.plain .side { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 1.4rem 1.75rem; border: 0; }
+.plain main { position: relative; width: min(27rem, calc(100% - 2rem)); margin: 6vh auto 3rem; padding: 2rem 2rem 2.1rem; background: rgb(255 255 255 / .72); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: 24px; box-shadow: var(--lift), inset 0 1px 0 rgb(255 255 255 / .8); }
+.plain main::before { content: ''; position: absolute; top: 0; left: 2rem; right: 2rem; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, var(--red) 33.3%, var(--navy) 33.3% 66.6%, var(--sky) 66.6%); }
 .plain .stack > .btn { justify-self: stretch; text-align: center; }
 
 .head { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
 .demo { font-size: .86rem; color: var(--soft); margin: 0 0 .6rem; }
-.note, .error { padding: .7rem 1rem; border-radius: var(--cut); max-width: none; font-weight: 600; box-shadow: var(--raise); }
-.note { background: var(--good-bg); color: #0b4427; } .error { background: var(--bad-bg); color: var(--bad); } .error ul { margin: .3rem 0 0; font-weight: 400; }
+.note, .error { padding: .75rem 1.1rem; border-radius: var(--cut); max-width: none; font-weight: 600; box-shadow: var(--raise); }
+.note { background: var(--good-bg); color: #0f5323; } .error { background: var(--bad-bg); color: var(--bad); } .error ul { margin: .3rem 0 0; font-weight: 400; }
 .empty { color: var(--soft); padding: .5rem 0; }
 
 /* Controls */
