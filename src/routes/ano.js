@@ -13,6 +13,7 @@ import sheet from './sheet.js';
 import helpers from './helpers.js';
 import previous from './previous.js';
 import handover from './handover.js';
+import username from './username.js';
 import campPages, { campRows, CAMP_LIST } from './camps.js';
 import notices from './notices.js';
 import ranks from './ranks.js';
@@ -90,6 +91,7 @@ r.get('/', (req, res) => {
 r.use('/cadets', cadets);
 r.use('/previous', previous);
 r.use('/handover', handover);
+r.use('/username', username);
 r.use('/helpers', helpers);
 r.use('/camps', campPages);
 r.use('/announcements', notices);

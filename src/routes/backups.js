@@ -96,7 +96,7 @@ function goBack(req, res, dir) {
   res.on('finish', () => setTimeout(() => restart.now(), 200));
   res.set('Connection', 'close').send(page({ ...req, user: null, originalUrl: req.originalUrl }, {
     title: 'Putting the copy back',
-    body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,
+    body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the username and password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,
   }));
 }
 r.get('/:id/restore', (req, res) => {
@@ -104,7 +104,7 @@ r.get('/:id/restore', (req, res) => {
   res.send(page(req, {
     title: 'Go back to an earlier copy', at: '/ano/settings',
     body: html`<p class="lead">All records go back to how they were on <strong>${when(b.at)}</strong>.</p>
-    <p class="error">Everything entered after that is taken away: attendance, names, camps, documents and new passwords.</p>
+    <p class="error">Everything entered after that is taken away: attendance, names, camps, documents, new usernames and new passwords.</p>
     <p>The present records are copied first, so you can undo this from the same page.</p>
     <form method="post" class="stack narrow">${field('Your own password', html`<input name="password" type="password" required autocomplete="current-password">`, 'To confirm that it is you.')}
     <div class="actions"><button class="btn danger">Go back to this copy</button><a class="btn" href="/ano/backups">Keep everything as it is</a></div></form>`,

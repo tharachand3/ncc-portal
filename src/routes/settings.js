@@ -44,7 +44,7 @@ r.get('/', (req, res) => {
     ${blank('camp', 'Name of the camp type')}</tbody></table>${more('Add new camp type')}</fieldset>
     <fieldset><legend>Attendance and year</legend><div class="pair">${RULES.slice(2).map(([k, t, , , , hint]) => field(t, control(k, s[k]), hint))}</div></fieldset>
     <button class="btn primary">Save settings</button></form>
-    <div class="after"><a class="btn" href="/ano/backups">Backups</a><a class="btn" href="/ano/handover">Hand over to a new ANO</a></div>`,
+    <div class="after"><span>You log in as <strong>${req.user.username}</strong>.</span><a class="btn" href="/ano/username">Change username</a><a class="btn" href="/ano/backups">Backups</a><a class="btn" href="/ano/handover">Hand over to a new ANO</a></div>`,
   }));
 });
 /** Save one of the two lists: change or remove the rows that exist, then add the new ones. */
