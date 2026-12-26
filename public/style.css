@@ -276,6 +276,8 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 .s1 { grid-column-start: 2; } .s2 { grid-column-start: 3; } .s3 { grid-column-start: 4; } .s4 { grid-column-start: 5; } .s5 { grid-column-start: 6; } .s6 { grid-column-start: 7; }
 
 @media (max-width: 47.99rem) {
+  /* On a phone the segmented control scrolls sideways instead of breaking into a blob */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; } .tabs a { flex: none; white-space: nowrap; }
   .stackable, .stackable tbody { display: block; } .stackable thead { display: none; }
   .stackable tr { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--line); }
   .stackable td, .stackable td:nth-child(n) { display: block; padding: 0; border: 0; width: auto; flex: 1 1 7rem; } .stackable td:first-child { flex-basis: 100%; }
