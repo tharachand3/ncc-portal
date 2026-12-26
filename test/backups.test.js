@@ -22,7 +22,7 @@ const read = (file, sql) => { const c = new DatabaseSync(file, { readOnly: true 
 /** The real program in its own folder, as on the host. */
 async function run(dir, env = {}) {
   const p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', new URL('../src/server.js', import.meta.url).pathname],
-    { env: { ...process.env, DATA_DIR: dir, PORT: '0', SETUP_KEY: '', RAILWAY_GIT_COMMIT_SHA: '', ...env } });
+    { env: { ...process.env, DATA_DIR: dir, PORT: '0', SETUP_KEY: '', RAILWAY_GIT_COMMIT_SHA: '', RAILWAY_ENVIRONMENT_ID: '', RAILWAY_VOLUME_MOUNT_PATH: '', ...env } });
   started.add(p);
   let out = '';
   p.stdout.on('data', (b) => { out += b; });
