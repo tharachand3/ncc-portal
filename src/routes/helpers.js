@@ -26,12 +26,12 @@ r.get('/', (req, res) => {
     ${active.length ? html`<ul class="lines">${active.map((h) => html`<li><div><strong>${h.rank} ${h.name}</strong><span>${h.tasks.split(',').map(label).join('. ')}. Until ${fDate(h.until)}.</span></div>
       <form method="post" action="/ano/helpers/${h.cadet_id}/stop"><button class="btn danger">Stop now</button></form></li>`)}</ul>` : empty('No one is helping now. Only you can add or change things.')}
     <h2>Give work to a cadet</h2>
-    <form method="post" class="stack"><fieldset><legend>Who?</legend><input type="search" data-filter="#helper" placeholder="Name, rank or number" aria-label="Find a cadet">
+    ${!people.length ? empty('Add the names of your cadets first. Then you can choose one here.') : html`<form method="post" class="stack"><fieldset><legend>Who?</legend><input type="search" data-filter="#helper" placeholder="Name, rank or number" aria-label="Find a cadet">
       <div class="picker short" id="helper">${people.map((c) => html`<label class="check"><input type="radio" name="cadet" value="${c.id}" required><span>${c.rank} ${c.name} <small>${c.division}, ${c.batch}, ${num(c)}${!c.login && '. Has no login yet'}</small></span></label>`)}</div></fieldset>
     <fieldset><legend>What can they do?</legend>${TASKS.map(([k, t]) => check('tasks', k, t, false))}<small>They cannot see points, documents or private notes of other cadets, and cannot change ranks or camps.</small></fieldset>
     <fieldset><legend>Until when?</legend><div class="spans">${SPANS.map(([n, t]) => html`<label><input type="radio" name="days" value="${n}" ${n === 0 && raw('checked')}><span><strong>${t}</strong>${n ? `till ${fDay(addDays(now, n))}` : 'today only'}</span></label>`)}
       <label><input type="radio" name="days" value="date"><span><strong>Other</strong>pick the last day</span></label></div>${field('Last day, if you chose Other', html`<input type="date" name="until" min="${now}">`)}</fieldset>
-    <button class="btn primary">Give this work</button></form>
+    <button class="btn primary">Give this work</button></form>`}
     <h2>What helpers have done</h2>${log.length ? html`<ul class="names">${log.map((l) => html`<li><span>${l.rank} ${l.name}: ${l.what}</span><span>${l.at}</span></li>`)}</ul>` : empty('Nothing yet. Everything a helper saves is listed here.')}`,
   }));
 });
