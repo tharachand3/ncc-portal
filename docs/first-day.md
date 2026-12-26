@@ -27,6 +27,12 @@ Begin with names, department and regimental numbers. Add phone numbers, addresse
 - **Sir forgets his password:** set a new `SETUP_KEY` and open `/setup` again.
 - **The server is lost:** start a new one and put back the last downloaded copy. Without a download, nothing is left.
 
+## If sir asks
+- **Who can see the records?** Sir sees everything. A cadet sees only their own page. A helper sees only the work sir gives, until the date he chooses. Whoever owns the hosting account can reach the server.
+- **Where are they?** On a hosting company's server, on storage of their own. Visits are encrypted. Check the region on the host's page.
+- **Has that company ever been attacked?** Look it up before you answer, and say it plainly. Railway had a break-in in October 2026 in which some customers' secret settings were read. That is one more reason to keep only what is needed, and to empty `SETUP_KEY` after use.
+- **What if you leave?** Settings, Hand over to a new ANO covers sir's side. The hosting account has to be handed over too.
+
 ## Why it works
 - **Demo and real copy:** both run the same code. The demo writes to a disk that is thrown away. The real copy writes to lasting storage, which is not replaced when the code is.
 - **What a backup test proves:** a backup is only a hope until it has been opened. `test/backups.test.js` downloads a copy, starts an empty portal, puts the copy back and logs in with the old password. If any part is missing, the test fails.
