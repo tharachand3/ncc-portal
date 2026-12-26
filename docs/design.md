@@ -63,5 +63,13 @@ far below SQLite's limits. Query code is separate from pages so an app API can b
 - Cadet documents are visible to the ANO only. Camp photos are visible to that cadet only.
 - Demo data is made up. Real data must never be committed (`data/` is ignored by git).
 
+## Real use on a server (27 December 2026)
+- Code and records are kept apart. The code is replaced at each update; the records stay on the host's lasting storage.
+- The first ANO login is made on `/setup`, which needs a key that only the owner of the server can set. A temporary password would have
+  to travel through a chat or a log. This way the ANO's password is known only to the ANO.
+- Copies share uploaded files with the originals through hard links, so fourteen daily copies fit on a small disk.
+- Going back to a copy happens when the portal starts, before the database is opened, so nothing can write to it half way.
+- The login page says it is not an official website. That line goes only when the college approves.
+
 ## Not in this version
 MIS connection, mobile app, SMS or email alerts, Dean login, online document signing.
