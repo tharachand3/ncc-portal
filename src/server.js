@@ -11,7 +11,7 @@ if (ON_RAILWAY && !lasting && !DEMO) {
 const { app } = await import('./app.js');
 const { hasAno } = await import('./auth.js');
 const server = app.listen(PORT, () => {
-  console.log(`NCC portal is running at http://localhost:${PORT}`);
+  console.log(`NCC portal is running at http://localhost:${server.address().port}`);
   if (!hasAno()) console.log(DEMO ? 'No demo data yet. Run: npm run demo:reset' : 'No ANO account yet. Set SETUP_KEY and open /setup, or run: npm run create-ano');
 });
 
