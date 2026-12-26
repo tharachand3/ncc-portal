@@ -32,3 +32,11 @@ test('a rank is chosen beside the name and points of the cadet', async () => {
   // On a phone only these are shown, so the name must be one of them.
   assert.match(css, /\.sheet td:is\([^)]*\.name[^)]*\.new\) \{ display: block/);
 });
+
+test('wide tables move sideways under the name of the cadet', async () => {
+  const c = cadet({ batch: 2030 });
+  const v = await visitor('sir');
+  const link = `<td class="name"><a href="/ano/cadets/${c.id}">`;
+  for (const url of ['/ano/cadets?batch=2030', '/ano/previous/complete?batch=2030']) assert.ok((await v.text(url)).includes(link), url);
+  assert.match(css, /table:not\(\.sheet\) \.name \{ position: sticky; left: 0/);
+});
