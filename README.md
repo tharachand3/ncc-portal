@@ -42,6 +42,8 @@ When a batch finishes its three years, open **Previous cadets, Complete a batch*
 current, cannot log in, and keep every record. **Add old batches** brings in cadets from before the portal: only the batch year
 and names are needed, typed or from Excel. Other columns are optional, and extra ones are kept as they are.
 
+**Username and password of the ANO:** both can be changed any time, in Settings and in the menu. The records are tied to the login itself, not to its name.
+
 **New ANO:** the present ANO opens Settings, **Hand over to a new ANO**. The earlier login closes when the new ANO
 chooses a password. If the earlier ANO is not available, run `npm run create-ano -- <new username>` on the server; it works the same way.
 

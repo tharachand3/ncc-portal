@@ -43,6 +43,9 @@ if (phase === 'first') {
   const pw2 = rand();
   ok('ANO changes the password', (await sir.post('/password', { current: s.pw, next: pw2, again: pw2 })).status === 303);
   s.pw = pw2;
+  ok('and the username', (await sir.post('/ano/username', { username: 'testsir2', password: s.pw })).status === 303);
+  ok('the old username stops working', (await login(s.ano, s.pw)).res.status === 401);
+  s.ano = 'testsir2';
   ok('Home shows the start steps', /Start here/.test(await sir.text('/ano')));
   const batch = Number(ist().slice(0, 4)) - (Number(ist().slice(5, 7)) >= 6 ? 0 : 1);
   const names = { batch };
@@ -113,7 +116,7 @@ if (phase === 'first') {
   ok('helper can take attendance', (await cv.go(`/ano/schedule/${acts[1]}/attendance`)).status === 200);
   await sir.post(`/ano/helpers/${a.id}/stop`);
   ok('and cannot after it is stopped', (await cv.go(`/ano/schedule/${acts[1]}/attendance`)).status === 302);
-  for (const u of ['/ano', '/ano/schedule/plan', '/ano/register', '/ano/previous', '/ano/camps', '/ano/handover', '/ano/backups', '/ano/cadets/import', '/ano/cadets/template.xlsx']) ok(`opens ${u}`, (await sir.go(u)).status === 200);
+  for (const u of ['/ano', '/ano/schedule/plan', '/ano/register', '/ano/previous', '/ano/camps', '/ano/handover', '/ano/username', '/ano/backups', '/ano/cadets/import', '/ano/cadets/template.xlsx']) ok(`opens ${u}`, (await sir.go(u)).status === 200);
   const v = await login(s.ano, 'wrong-password'); ok('wrong password refused', v.res.status === 401);
   Object.assign(s, { a, batch, points: (await cv.text('/me/attendance')).match(/<dd>(\d+)<\/dd>/)[1] });
   fs.writeFileSync(STATE, JSON.stringify(s));

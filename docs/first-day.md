@@ -11,7 +11,7 @@
 1. **Names:** Cadets, Add or edit names. Begin with one batch. Only the name is needed.
 2. **Parades:** Schedule, Plan parades. Type dates like `8 jan, 12 jan 2-6`.
 3. **Attendance:** on parade day, open Home and press Take attendance. Keep the paper register too, until both agree for a few weeks.
-4. **Logins for cadets:** only when sir is happy with it. Cadets, Make their logins, then print the page. It is shown once.
+4. **Logins for cadets:** only when sir is happy with it, and with two or three cadets first. Cadets, Make their logins, then print the page. It is shown once. Each cadet gets a username and a temporary password, and chooses their own password at first login. If one forgets it: open the cadet's page, Give a new password.
 5. **Backup:** every week, Settings, Backups, Download a copy now. Home reminds him.
 
 Begin with names, department and regimental numbers. Add phone numbers, addresses and medical papers only if they are really needed there.
@@ -24,6 +24,7 @@ Begin with names, department and regimental numbers. Add phone numbers, addresse
 ## If something goes wrong
 - **A wrong entry:** correct it on the same page. For a big mistake: Settings, Backups, Go back to this.
 - **An update breaks a page:** go back to the earlier version of the code. The records are kept apart and stay.
+- **Sir wants another username or password:** Settings, Change username, or Change password in the menu. He can do it as often as he likes, and no record changes.
 - **Sir forgets his password:** set a new `SETUP_KEY` and open `/setup` again.
 - **The server is lost:** start a new one and put back the last downloaded copy. Without a download, nothing is left.
 
