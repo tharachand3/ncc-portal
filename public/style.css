@@ -216,7 +216,7 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 .editing td.changed button { border: 2px solid var(--ink); font-weight: 700; color: var(--ink); }
 .register td.kA { background: var(--bad-bg); color: var(--bad); font-weight: 700; } .register td.kOD { background: #d3e6f7; color: #0b3f69; font-weight: 650; }
 .logins td:first-child { font-weight: 600; } .logins td + td { white-space: nowrap; } .logins code { font-size: 1.05em; }
-.day strong { white-space: nowrap; }
+.dated strong { white-space: nowrap; }
 .days td:nth-child(2), .days td:nth-child(3) { width: 8.5rem; }
 .tag { display: inline-block; font-size: .82rem; font-weight: 600; padding: .16rem .65rem; border-radius: 999px; background: #f0f0f2; color: var(--ink); white-space: nowrap; } p .tag, li > .tag { white-space: normal; }
 .tag.good { background: var(--good-bg); color: var(--good); } .tag.bad { background: var(--bad-bg); color: var(--bad); } .tag.warn { background: var(--warn-bg); color: var(--warn); } .tag.pin { background: var(--ink); color: #fff; }
@@ -246,7 +246,7 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 .marks label:focus-within { outline: 3px solid var(--focus); outline-offset: -3px; }
 .savebar { position: sticky; bottom: .75rem; z-index: 2; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; justify-content: space-between; align-items: center; padding: .7rem .8rem .7rem 1.2rem; margin-top: 1.25rem; background: rgb(255 255 255 / .78); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: 20px; box-shadow: var(--lift); font-weight: 650; font-size: 1.02rem; }
 .savebar.tall { font-size: 1rem; } .savebar.tall > input { flex: 1 1 15rem; width: auto; font-weight: 400; } .jump { margin-right: auto; font-weight: 600; } .jump a { margin-right: .8rem; white-space: nowrap; }
-@media (max-width: 47.99rem) { .savebar { padding: .6rem .8rem; font-size: 1rem; } .savebar:not(.tall) { flex-wrap: nowrap; } .savebar .btn { flex: none; } .savebar.tall { position: static; } }
+@media (max-width: 47.99rem) { .savebar { gap: .5rem .7rem; padding: .6rem .8rem; font-size: 1rem; } .jump a { display: block; margin: 0; } .savebar:not(.tall) { flex-wrap: nowrap; } .savebar .btn { flex: none; } .savebar.tall { position: static; } }
 
 /* Camps */
 .seats { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; } .seat { flex: 1 1 15rem; background: #fff; border-radius: var(--cut); box-shadow: var(--raise); padding: 1rem 1.25rem; } .seat strong { font-size: 1.2rem; } .seat span { display: block; color: var(--soft); } .seat.over { background: var(--bad-bg); }
