@@ -70,6 +70,17 @@ const own = { 'Content-Security-Policy': "default-src 'self'; script-src 'self';
 app.get('/phone', (req, res) => res.set(own).send(`<!doctype html><meta charset="utf-8"><title>phone</title><body style="margin:0;background:#888;display:flex;gap:12px;align-items:flex-start;font:14px sans-serif"
  data-w="${Number(req.query.w) || 390}" data-u="${[req.query.u || '/'].flat().map((u) => String(u).replace(/["<>]/g, '')).join('|')}" data-click="${String(req.query.click || '').replace(/["<>]/g, '')}" data-print="${req.query.print ? 1 : ''}" data-as="${req.query.as === 'cadet' ? 'cadet' : req.query.as ? 'ano' : ''}"><script src="/static/look-phone.js?${Date.now()}"></script>`));
 app.get('/sweep', (req, res) => res.set(own).send(`<!doctype html><meta charset="utf-8"><title>sweep</title><body data-w="${Number(req.query.w) || 390}" data-as="${req.query.as === 'cadet' ? 'cadet' : 'ano'}"><pre id="out">working</pre><script src="/static/look-sweep.js?${Date.now()}"></script>`));
+// ?empty=1 shows a page as it is on an empty portal. The records are emptied only while this one page is made, then put back.
+app.use((req, res, next) => {
+  if (req.query.empty !== '1' || req.method !== 'GET') return next();
+  lookRun('BEGIN');
+  for (const t of ['camp_replies', 'camp_records', 'camps', 'announcement_cadets', 'announcements', 'helper_log', 'helpers', 'attendance', 'activity_cadets', 'activities', 'rank_lists', 'documents', 'photos', 'achievements', 'cadet_extras', 'earlier_totals']) lookRun(`DELETE FROM ${t}`);
+  lookRun("DELETE FROM users WHERE role = 'cadet'"); lookRun('DELETE FROM cadets');
+  let open = true; const back = () => { if (open) { open = false; lookRun('ROLLBACK'); } };
+  const send = res.send.bind(res); res.send = (x) => { back(); return send(x); };
+  const go = res.redirect.bind(res); res.redirect = (...x) => { back(); return go(...x); };
+  try { next(); } finally { back(); }
+});
 app.get('/look/:what', (req, res) => {
   const anon = { ...req, user: null, originalUrl: '/login', note: null };
   const first = { ...req, user: { id: 1, role: 'cadet', must_change: 1, tasks: [] }, originalUrl: '/password', note: null };
@@ -79,8 +90,6 @@ app.get('/look/:what', (req, res) => {
     'first-password': () => look.pwPage(first), 'first-password-error': () => look.pwPage(first, 'The two new passwords are different.'),
     setup: () => lookSetup(anon), 'setup-error': () => lookSetup(anon, 'The setup key is not right.', 'ano2026'),
     restoring: () => lookRestoring(anon),
-    // Empties this made-up copy, to see each page as sir sees it on the first day.
-    empty: () => { for (const t of ['camp_replies', 'camp_records', 'camps', 'announcement_cadets', 'announcements', 'helper_log', 'helpers', 'attendance', 'activity_cadets', 'activities', 'rank_lists', 'documents', 'photos', 'achievements', 'cadet_extras', 'earlier_totals']) lookRun(`DELETE FROM ${t}`); lookRun("DELETE FROM users WHERE role = 'cadet'"); lookRun('DELETE FROM cadets'); return 'empty'; },
   };
   res.send(views[req.params.what]());
 });

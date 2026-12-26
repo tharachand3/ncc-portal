@@ -90,7 +90,7 @@ async function sure(req) {
 }
 export const restoring = (req) => page({ ...req, user: null, originalUrl: req.originalUrl }, {
     title: 'Putting the copy back',
-    body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,
+    body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the username and password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,
   });
 function goBack(req, res, dir) {
   const problem = problemWith(path.join(dir, 'ncc.db'));
@@ -98,14 +98,7 @@ function goBack(req, res, dir) {
   backup('restore');
   stage(dir);
   res.on('finish', () => setTimeout(() => restart.now(), 200));
-<<<<<<< HEAD
   res.set('Connection', 'close').send(restoring(req));
-=======
-  res.set('Connection', 'close').send(page({ ...req, user: null, originalUrl: req.originalUrl }, {
-    title: 'Putting the copy back',
-    body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the username and password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,
-  }));
->>>>>>> main
 }
 r.get('/:id/restore', (req, res) => {
   const b = pick(req);
