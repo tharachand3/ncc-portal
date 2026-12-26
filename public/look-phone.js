@@ -2,8 +2,9 @@
 const d = document.body.dataset;
 const enter = () => (d.as ? fetch('/demo', { method: 'POST', body: new URLSearchParams({ as: d.as }) }) : Promise.resolve());
 const box = document.createElement('div'); box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'display:flex;gap:12px;align-items:flex-start'; document.body.append(box);
+const label = document.createElement('p'); label.textContent = 'phones follow'; label.style.cssText = 'position:absolute;left:0;bottom:0;margin:0'; document.body.append(label);
 const wait = (ms) => new Promise((k) => setTimeout(k, ms));
-enter().then(async () => {
+wait(2500).then(enter).then(async () => {
   let n = 0;
   for (const raw of d.u.split('|')) {
     const post = raw.startsWith('post:'); const u = post ? raw.slice(5) : raw;
@@ -27,6 +28,5 @@ enter().then(async () => {
     }
     await Promise.race([ready, wait(6000)]);
   }
-  document.title = 'READY';
-  const p = document.createElement('p'); p.textContent = 'READY'; p.style.cssText = 'position:absolute;left:-999px'; document.body.append(p);
+  document.title = 'SHOWN';
 });
