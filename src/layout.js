@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { html, raw } from './html.js';
 import { DEMO } from './config.js';
@@ -8,10 +8,16 @@ import { all, get } from './db.js';
 /** An error whose message is meant for the person using the site. */
 // A short fingerprint of the file is part of its address, so browsers fetch a changed file at once.
 // The file's time was used before, but hosts such as Vercel give every file the same time, so old styles stayed cached.
+// The fingerprint is worked out again only when the file's time changes, so editing a file locally still shows at once.
 const stamps = new Map();
 const stamp = (f) => {
-  if (!stamps.has(f)) stamps.set(f, createHash('sha1').update(readFileSync(new URL(`../public/${f}`, import.meta.url))).digest('hex').slice(0, 10));
-  return stamps.get(f);
+  const file = new URL(`../public/${f}`, import.meta.url);
+  const time = statSync(file).mtimeMs;
+  const seen = stamps.get(f);
+  if (seen?.time === time) return seen.hash;
+  const hash = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 10);
+  stamps.set(f, { time, hash });
+  return hash;
 };
 
 export class Oops extends Error {
