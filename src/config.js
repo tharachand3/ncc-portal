@@ -7,6 +7,10 @@ export const LASTING_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || '';
 export const ON_RAILWAY = Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || LASTING_DIR || 'data');
 export const FILES_DIR = path.join(DATA_DIR, 'files');
+// Bump this, and add a step to upgrade() in db.js, when a table changes shape.
+export const DB_VERSION = 2;
+/** Which version of the code this is: the commit on Railway, or the number in package.json. */
+export const APP_VERSION = process.env.RAILWAY_GIT_COMMIT_SHA || JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 export const PORT = Number(process.env.PORT || 3000);
 // The demo lets visitors in without a password, so it only works in a folder named for it.
 export const DEMO = process.env.DEMO === '1' && DATA_DIR.endsWith('demo');

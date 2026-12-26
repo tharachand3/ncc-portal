@@ -1,12 +1,15 @@
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import fs from 'node:fs';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR, DB_VERSION as VERSION } from './config.js';
+import { finishRestore, beforeUpdate, snapshot } from './backups.js';
 
+finishRestore();
 const conn = new DatabaseSync(path.join(DATA_DIR, 'ncc.db'));
+// An older version of the code must not write to records it does not understand.
+if (conn.prepare('PRAGMA user_version').get().user_version > VERSION) throw new Error('These records were made by a newer version of the portal. Start that version, or put back an earlier copy from the backups folder.');
+beforeUpdate(conn);
 
-// Bump VERSION and add a step to upgrade() when a table changes shape.
-const VERSION = 2;
 const CADETS = `(
   id INTEGER PRIMARY KEY,
   reg_no TEXT UNIQUE COLLATE NOCASE, -- empty until the battalion issues it
@@ -225,6 +228,9 @@ CREATE TABLE IF NOT EXISTS rank_lists (
 `);
 
 conn.exec(`PRAGMA user_version = ${VERSION}`);
+
+/** Copy the records now. See backups.js for the kinds. */
+export const backup = (kind) => snapshot(conn, kind);
 
 const cache = new Map();
 const prep = (sql) => {
