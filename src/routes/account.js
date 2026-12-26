@@ -2,9 +2,10 @@ import { Router } from 'express';
 import { get, run, tx } from '../db.js';
 import { html } from '../html.js';
 import { page, field, Oops } from '../layout.js';
-import { login, startSession, endSession, limiter, checkPassword, hashPassword, setPassword, passwordProblem } from '../auth.js';
+import { login, startSession, endSession, limiter, checkPassword, hashPassword, setPassword, passwordProblem, hasAno } from '../auth.js';
 import { str } from '../forms.js';
 import { DEMO } from '../config.js';
+import { setupOpen } from './setup.js';
 
 const r = Router();
 export default r;
@@ -22,6 +23,7 @@ const loginPage = (req, error, username = '') => page(req, {
   <button class="btn primary" name="as" value="cadet">Open as a cadet</button></div>
   <p class="muted">Try anything you like. Your changes are only kept for a short time.</p></form>
   <h2>Or with a password</h2>`}
+ ${!DEMO && !hasAno() && html`<p class="tip"><span>This portal is new. No one has a login yet.</span>${setupOpen() ? html`<a class="btn small" href="/setup">Set up the ANO’s login</a>` : html`<span>The person who looks after the server has to set the setup key first.</span>`}</p>`}
   ${error && html`<p class="error" role="alert">${error}</p>`}
   <form method="post" action="/login" class="stack narrow">
   ${field('Regimental number or temporary ID', html`<input name="username" value="${username}" autocomplete="username" autocapitalize="characters" required autofocus>`, 'New cadets use the temporary ID from the ANO, like NCC2026-014.')}

@@ -8,6 +8,7 @@ import { loadUser } from './auth.js';
 import { page, Oops } from './layout.js';
 import { html } from './html.js';
 import account from './routes/account.js';
+import setup from './routes/setup.js';
 import ano from './routes/ano.js';
 import cadet from './routes/cadet.js';
 
@@ -62,6 +63,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use('/setup', setup);
 app.use(account);
 app.use('/ano', ano);
 app.use('/me', cadet);

@@ -15,4 +15,7 @@ export const HTTPS = process.env.HTTPS === '1';
 // Set TRUST_PROXY=1 when running behind nginx, Caddy or a hosting provider's proxy.
 export const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 
+// A secret the owner of the server types on the host's own page. It opens /setup once, see src/routes/setup.js.
+export const SETUP_KEY = (process.env.SETUP_KEY || '').trim();
+
 fs.mkdirSync(FILES_DIR, { recursive: true });
