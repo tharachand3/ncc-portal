@@ -3,6 +3,7 @@ import { all, run, settings } from '../db.js';
 import { html, raw } from '../html.js';
 import { page, tag, empty, agenda, plural, Oops } from '../layout.js';
 import { only, may } from '../auth.js';
+import { DEMO } from '../config.js';
 import { today, addDays, fDay, fDate, fSpan } from '../dates.js';
 import { pointsFor } from '../rules.js';
 import { dayPanel, todaysItems, nextItem, markButton } from './home.js';
@@ -16,6 +17,7 @@ import campPages, { campRows, CAMP_LIST } from './camps.js';
 import notices from './notices.js';
 import ranks from './ranks.js';
 import setup from './settings.js';
+import backups, { daysSinceDownload } from './backups.js';
 
 const r = Router();
 export default r;
@@ -50,6 +52,8 @@ function waiting(cadets) {
   }
   for (const b of [...new Set(cadets.filter((c) => c.year > 3).map((c) => c.batch))].sort()) jobs.push([`Batch ${b} has finished its three years`, 'Move them to Previous cadets with their certificates', 'Complete this batch', `/ano/previous/complete?batch=${b}`]);
   const awaited = cadets.filter((c) => !c.reg_no).length;
+  const saved = daysSinceDownload();
+  if (cadets.length && !DEMO && (saved === null || saved >= 7)) jobs.push(['Download a backup', saved === null ? 'Keep one copy of the records outside the server' : `The last one is ${saved} days old`, 'Open backups', '/ano/backups']);
   if (awaited) jobs.push([`${plural(awaited, 'cadet')} without a regimental number`, 'Fill them in when the numbers come', 'Open names sheet', '/ano/cadets/sheet']);
   return jobs;
 }
@@ -91,4 +95,5 @@ r.use('/camps', campPages);
 r.use('/announcements', notices);
 r.use('/', ranks);
 r.use('/settings', setup);
+r.use('/backups', backups);
 r.use((_req, _res, next) => next(new Oops('This page does not exist, or it was removed.', 404)));
