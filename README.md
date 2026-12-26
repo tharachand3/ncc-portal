@@ -69,7 +69,10 @@ week: Settings, **Backups**. The same page puts a copy back, also on a brand new
 ### Updating a portal that is in use
 - `main` is for work. The real portal follows the branch `live`, so a push to `main` never touches it.
 - Try the change with `npm test` and `npm run demo` first. Then move `live` forward: `git push origin main:live`.
-- To go back, revert the commit and move `live` again, or redeploy the earlier version on the host. The records stay as they are.
+  If the host does not start on its own, press Deploy there.
+- The host runs `npm test` while it builds. If one test fails, the new version is not used and the old one keeps running.
+- To go back, open the host's list of deployments and roll back to the last good one, then revert the commit. The records stay as they are.
+- `scripts/day-one.js` lives through a first day with made-up cadets on an **empty** portal. Use it to prove a new server.
 - Only add columns and tables. A change that removes or reshapes one needs a step in `upgrade()` in `src/db.js`.
 
 ## Code

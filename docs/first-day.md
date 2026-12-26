@@ -1,10 +1,11 @@
 # First day with the real portal
 
 ## Before sir opens it (you, on the phone)
-1. On the host's page, open the portal's **Variables** and add `SETUP_KEY`. Make up a secret of 12 or more letters. Do not send it in any chat.
+1. On Railway, open the project, then the service **ncc-portal**, then **Variables**. Give `SETUP_KEY` a secret of 12 or more letters and deploy the change. Do not send it in any chat.
 2. Open the portal's address. It says that the portal is new.
 3. Sit with sir. Press **Set up the ANO's login** and type the setup key yourself.
 4. Give sir the phone. He chooses his own username and password. You should not know them.
+5. Empty `SETUP_KEY` again. It works only once, but a secret that is not needed should not be kept.
 
 ## Sir's first day
 1. **Names:** Cadets, Add or edit names. Begin with one batch. Only the name is needed.
