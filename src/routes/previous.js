@@ -88,8 +88,8 @@ r.get('/', async (req, res) => {
     ${batch && html`<section class="tally" aria-label="Batch ${batch}"><p class="sum"><strong>${done.length}</strong> completed</p><p><strong>${list.length - done.length}</strong> left early</p><p><strong>${done.filter(isC).length}</strong> with C certificate</p><p><strong>${done.filter(beenToCamp).length}</strong> been to a camp</p>
       <p class="rest">${done.length > 0 && html`<a href="/ano/previous/certificates?batch=${batch}">Add certificates</a> `}<a href="/ano/ranks?batch=${batch}">Points sheet</a> <a href="/ano/register?batch=${batch}">Attendance register</a></p></section>`}
     <h2>${batch ? `Batch ${batch}` : 'All previous cadets'}</h2>
-    ${list.length ? html`<div class="scroll"><table id="previous"><thead><tr><th>Name</th><th>Regimental number</th><th>Batch</th><th>Rank</th><th>Certificate</th><th class="n">Attendance</th><th class="n">Points</th><th class="n">Camps</th><th>Achievements</th></tr></thead><tbody>
-    ${list.map((c) => html`<tr><td><a href="/ano/cadets/${c.id}">${c.name}</a> <small class="muted">${c.division}</small></td><td>${c.reg_no || html`<span class="muted">None</span>`}</td><td>${c.batch}</td><td>${c.rank}</td><td>${completed(c) ? c.certificate || html`<span class="muted">Not recorded</span>` : tag('Left early')}</td>
+    ${list.length ? html`<div class="scroll"><table id="previous"><thead><tr><th class="name">Name</th><th>Regimental number</th><th>Batch</th><th>Rank</th><th>Certificate</th><th class="n">Attendance</th><th class="n">Points</th><th class="n">Camps</th><th>Achievements</th></tr></thead><tbody>
+    ${list.map((c) => html`<tr><td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a> <small class="muted">${c.division}</small></td><td>${c.reg_no || html`<span class="muted">None</span>`}</td><td>${c.batch}</td><td>${c.rank}</td><td>${completed(c) ? c.certificate || html`<span class="muted">Not recorded</span>` : tag('Left early')}</td>
     <td class="n">${c.percent === null ? '' : `${c.percent}%`}</td><td class="n">${unknown(c) ? '–' : c.total}</td><td class="n">${c.campCount || c.campText || (unknown(c) ? '–' : 0)}</td><td>${(notes.get(c.id) || []).join(', ')}</td></tr>`)}</tbody></table></div><p class="muted">${plural(list.length, 'cadet')}</p>` : empty('No one matches. Change the filters.')}
     ${batch && past.some((c) => c.batch === batch && completed(c)) && html`<div class="after"><form method="post" action="/ano/previous/undo" data-confirm="Make batch ${batch} current again? Everyone who completed in this batch goes back to the Cadets page and can log in."><input type="hidden" name="batch" value="${batch}"><button class="btn">Completed by mistake? Make batch ${batch} current again</button></form></div>`}`,
   }));
@@ -114,8 +114,8 @@ r.get('/complete', (req, res) => {
     <input type="hidden" name="batch" value="${batch}">
     <div class="row filters">${field('Completed on', input('on', today(), `type="date" max="${today()}" required`))}</div>
     ${quickSet([certSet, ['o', 'What happened', [...OUTCOMES, ['stay', 'Still a cadet']]]])}
-    <div class="scroll"><table><thead><tr>${tickHead}<th>Name</th><th>Rank</th><th class="n">Attendance</th><th class="n">Points</th><th class="n">Camps</th><th>What happened</th><th>Certificate</th></tr></thead><tbody>
-    ${list.map((c) => html`<tr>${tickBox(c)}<td><a href="/ano/cadets/${c.id}">${c.name}</a> <small class="muted">${c.division}</small></td><td>${c.rank}</td><td class="n">${c.percent === null ? '' : `${c.percent}%`}</td><td class="n">${c.total}</td><td class="n">${c.campCount}</td>
+    <div class="scroll"><table><thead><tr>${tickHead}<th class="name">Name</th><th>Rank</th><th class="n">Attendance</th><th class="n">Points</th><th class="n">Camps</th><th>What happened</th><th>Certificate</th></tr></thead><tbody>
+    ${list.map((c) => html`<tr>${tickBox(c)}<td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a> <small class="muted">${c.division}</small></td><td>${c.rank}</td><td class="n">${c.percent === null ? '' : `${c.percent}%`}</td><td class="n">${c.total}</td><td class="n">${c.campCount}</td>
     <td>${select(`o${c.id}`, [...OUTCOMES, ['stay', 'Still a cadet']], 'completed', 'aria-label="What happened"')}</td><td>${select(`k${c.id}`, CERT_CHOICES, c.certificate, 'aria-label="Certificate"')}</td></tr>`)}</tbody></table></div>
     <p class="muted">Results not out yet? Leave the certificate as "Not recorded" and add them later: open Previous cadets, choose the batch, then Add certificates.</p>
     <button class="btn primary">Complete batch ${batch}</button></form>`,
@@ -150,8 +150,8 @@ r.get('/certificates', (req, res) => {
   res.send(page(req, {
     title: `Certificates, batch ${batch}`, at: '/ano/previous',
     body: html`<form method="post"><input type="hidden" name="batch" value="${batch}">${quickSet([certSet])}
-    <div class="scroll"><table><thead><tr>${tickHead}<th>Name</th><th>Regimental number</th><th>Rank</th><th>Certificate</th></tr></thead><tbody>
-    ${list.map((c) => html`<tr>${tickBox(c)}<td><a href="/ano/cadets/${c.id}">${c.name}</a> <small class="muted">${c.division}</small></td><td>${c.reg_no}</td><td>${c.rank}</td><td>${select(`k${c.id}`, CERT_CHOICES, c.certificate, 'aria-label="Certificate"')}</td></tr>`)}</tbody></table></div>
+    <div class="scroll"><table><thead><tr>${tickHead}<th class="name">Name</th><th>Regimental number</th><th>Rank</th><th>Certificate</th></tr></thead><tbody>
+    ${list.map((c) => html`<tr>${tickBox(c)}<td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a> <small class="muted">${c.division}</small></td><td>${c.reg_no}</td><td>${c.rank}</td><td>${select(`k${c.id}`, CERT_CHOICES, c.certificate, 'aria-label="Certificate"')}</td></tr>`)}</tbody></table></div>
     <div class="actions"><button class="btn primary">Save certificates</button><a class="btn" href="/ano/previous?batch=${batch}">Go back</a></div></form>`,
   }));
 });

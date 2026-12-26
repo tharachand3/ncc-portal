@@ -35,7 +35,8 @@ const heads = (s) => ['S. No.', 'Regimental number', 'Rank', 'Cadet name', ...RO
   'Total parade points', ...s.types.map((t) => `${t.name} (${t.points} pts)`), 'Total camp points', ...(s.kinds || []).map((k) => `${k.name} (${k.points} pts)`), 'Total points', 'New rank'];
 const cells = (x, i) => [i + 1, x.reg_no, x.rank, x.name, ...x.years.flatMap((y) => [y.events, y.parades]), x.paradePoints, ...x.camps.map((n) => n || ''), x.campPoints, ...(x.extra || []).map((n) => n || ''), x.total];
 const table = (s, last) => html`<div class="scroll"><table class="sheet"><thead><tr>${heads(s).map((h) => html`<th>${h}</th>`)}</tr></thead>
-  <tbody>${s.rows.map((x, i) => html`<tr>${cells(x, i).map((v, n) => html`<td class="${n === 1 || n === 3 ? '' : 'n'}">${v}</td>`)}<td>${last(x)}</td></tr>`)}</tbody></table></div>`;
+  <tbody>${s.rows.map((x, i) => html`<tr>${cells(x, i).map((v, n, row) => html`<td class="${{ 0: 'n sno', 1: 'no', 3: 'name', [row.length - 1]: 'n sum' }[n] || 'n'}">${v}</td>`)}<td class="new">${last(x)}</td></tr>`)}</tbody></table></div>
+  <p class="muted small-only">The points of each year are in the Excel file, or here on a wider screen.</p>`;
 async function rankBook(res, s, batch, asOf) {
   const book = new ExcelJS.Workbook();
   const ws = book.addWorksheet(`${batch} batch`, { pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToHeight: 0 } });

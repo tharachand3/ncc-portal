@@ -96,7 +96,7 @@ r.get('/:id', (req, res) => {
     const p = c.reply;
     return html`<tr data-need="${c.noCamp ? 1 : 0}" data-answer="${p.answer || ''}" data-pin="${p.pin ? 1 : 0}">
     ${isOpen && html`<td><input type="checkbox" name="cadets" value="${c.id}" aria-label="Choose ${c.name}"></td>`}
-    <td><a href="/ano/cadets/${c.id}">${c.name}</a><small>${num(c)}</small></td><td>${c.division}</td><td>Year ${c.year}</td>
+    <td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a><small>${num(c)}</small></td><td>${c.division}</td><td>Year ${c.year}</td>
     <td>${c.noCamp ? tag('No camp yet', 'warn') : c.campCount}</td><td class="n">${c.total}</td>
     <td>${p.pin && tag(p.pin === 'last' ? 'Last camp' : 'Should attend', 'pin')}</td>
     <td>${p.answer === 'yes' ? tag('Willing', 'good') : p.answer === 'no' ? tag('Not willing', 'bad') : p.pin ? tag('No reply', 'warn') : html`<span class="muted">No reply</span>`}${p.reason && html`<small>${p.reason}</small>`}</td>
@@ -109,7 +109,7 @@ r.get('/:id', (req, res) => {
   <form method="post" action="/ano/camps/${k.id}/mark">
   <div class="row filters js"><button type="button" class="btn small" data-pick="need">Tick all with no camp yet</button><button type="button" class="btn small" data-pick="yes">Tick all willing</button><button type="button" class="btn small" data-pick="none">Untick all</button>
   <input type="search" data-tablefilter="#eligible" placeholder="Find by name or number" aria-label="Find by name or number"></div>
-  <div class="scroll"><table id="eligible"><thead><tr>${isOpen && html`<th><span class="sr">Choose</span></th>`}<th>Name</th><th>Division</th><th>Year</th><th>Camps done</th><th class="n">Points</th><th>Pinned</th><th>Reply</th><th>Place</th></tr></thead><tbody>${list.map(row)}</tbody></table></div>
+  <div class="scroll"><table id="eligible"><thead><tr>${isOpen && html`<th><span class="sr">Choose</span></th>`}<th class="name">Name</th><th>Division</th><th>Year</th><th>Camps done</th><th class="n">Points</th><th>Pinned</th><th>Reply</th><th>Place</th></tr></thead><tbody>${list.map(row)}</tbody></table></div>
   ${isOpen && html`<div class="savebar tall"><span data-picked>Tick cadets, then choose</span>
     <input name="pin_note" maxlength="300" placeholder="Message for pinned cadets (optional)" aria-label="Message for pinned cadets">
     <div class="actions"><button class="btn primary" name="do" value="last">Pin as last camp</button><button class="btn" name="do" value="should">Pin as should attend</button><button class="btn" name="do" value="unpin">Remove pin</button>

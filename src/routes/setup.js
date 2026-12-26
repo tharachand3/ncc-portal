@@ -7,7 +7,7 @@ import { html } from '../html.js';
 import { page, field, Oops } from '../layout.js';
 import { str } from '../forms.js';
 import { SETUP_KEY, DEMO } from '../config.js';
-import { checkPassword, hashPassword, setPassword, passwordProblem, readUsername, startSession, endSession, limiter } from '../auth.js';
+import { checkPassword, hashPassword, setPassword, passwordProblem, readUsername, usernameProblem, startSession, endSession, limiter } from '../auth.js';
 
 const r = Router();
 export default r;
@@ -44,8 +44,8 @@ r.post('/', async (req, res) => {
   limiter.clear(who);
   const old = ano();
   const name = old ? old.username : readUsername(username);
-  const error = !name ? 'The username needs 3 to 30 letters or numbers, and starts with a letter.'
-    : passwordProblem(next) || (next !== again ? 'The two passwords are different.' : null) || (next === key ? 'Do not use the setup key as the password.' : null);
+  const error = (old ? null : usernameProblem(name))
+    || passwordProblem(next) || (next !== again ? 'The two passwords are different.' : null) || (next === key ? 'Do not use the setup key as the password.' : null);
   if (error) return res.status(400).send(view(req, error, username));
   const hash = await hashPassword(next);
   if (!setupOpen()) throw new Oops('Setup is closed. It was finished a moment ago.', 404); // two people at the same time

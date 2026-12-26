@@ -97,8 +97,9 @@ export const loginSheet = (req, res, rows) => res.send(page(req, {
   title: rows.length === 1 ? 'New login' : `${rows.length} new logins`,
   actions: html`<button type="button" class="btn primary js" data-print>Print</button>`,
   body: html`<p class="error">Print or copy this now. The passwords are not shown again. Each cadet chooses their own at first login.</p>
-  <table><thead><tr><th>Name</th><th>Login</th><th>Temporary password</th></tr></thead>
-  <tbody>${rows.map((x) => html`<tr><td>${x.name}</td><td>${x.login}</td><td><code>${x.password}</code></td></tr>`)}</tbody></table>
+  <p>Cadets log in at <strong>${req.headers.host}</strong> with the username and temporary password below.</p>
+  <table class="stackable logins"><thead><tr><th>Name</th><th>Username</th><th>Temporary password</th></tr></thead>
+  <tbody>${rows.map((x) => html`<tr><td>${x.name}</td><td><small class="small-only">Username</small>${x.login}</td><td><small class="small-only">Temporary password</small><code>${x.password}</code></td></tr>`)}</tbody></table>
   <p class="no-print"><a class="btn" href="/ano/cadets">Go to cadets</a></p>`,
 }));
 
@@ -124,8 +125,8 @@ r.get('/', (req, res) => {
     ${select('show', [['', 'All current cadets'], ['need', 'No camp yet'], ['low', `Attendance below ${min}%`], ['awaited', 'Number awaited']], show, 'aria-label="Show"')}
     <button class="btn nojs">Show</button><input type="search" data-tablefilter="#cadets" placeholder="Find by name or number" aria-label="Find by name or number"></form>
     ${noLogin > 0 && html`<form method="post" action="/ano/cadets/logins" class="tip" data-confirm="Make logins for ${noLogin} cadets? You get one page to print with their temporary passwords."><span>${noLogin} cadets have no login yet.</span><button class="btn small">Make their logins</button></form>`}
-    ${list.length ? html`<div class="scroll"><table id="cadets"><thead><tr><th>Name</th><th>Regimental number</th><th>Batch</th><th>Rank</th><th class="n">Attendance</th><th class="n">Points</th><th>Camps</th></tr></thead>
-    ${[['SD', 'Senior Division'], ['SW', 'Senior Wing']].map(([d, t]) => { const g = list.filter((c) => c.division === d); return g.length > 0 && html`<tbody><tr class="group"><th colspan="7">${t} (${d}), ${g.length}</th></tr>${g.map((c) => html`<tr><td><a href="/ano/cadets/${c.id}">${c.name}</a></td><td>${c.reg_no || html`<span class="muted">Awaited</span>`}</td><td>${c.batch}</td><td>${c.rank}</td>
+    ${list.length ? html`<div class="scroll"><table id="cadets"><thead><tr><th class="name">Name</th><th>Regimental number</th><th>Batch</th><th>Rank</th><th class="n">Attendance</th><th class="n">Points</th><th>Camps</th></tr></thead>
+    ${[['SD', 'Senior Division'], ['SW', 'Senior Wing']].map(([d, t]) => { const g = list.filter((c) => c.division === d); return g.length > 0 && html`<tbody><tr class="group"><th colspan="7">${t} (${d}), ${g.length}</th></tr>${g.map((c) => html`<tr><td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a></td><td>${c.reg_no || html`<span class="muted">Awaited</span>`}</td><td>${c.batch}</td><td>${c.rank}</td>
     <td class="n ${c.percent !== null && c.percent < min ? 'low' : ''}">${c.percent === null ? '' : `${c.percent}%`}</td><td class="n">${c.total}</td><td>${c.noCamp ? tag('No camp yet', 'warn') : c.campCount}</td></tr>`)}</tbody>`; })}</table></div>
     <p class="muted">${list.length} cadets in total. Those who passed out or left are in <a href="/ano/previous">Previous cadets</a>.</p>` : empty('No cadets match. Change the filters, or add cadets.')}`,
   }));
@@ -250,7 +251,7 @@ export const pointsTable = (c, s = c.rules) => html`<div class="scroll"><table c
   ${pointKinds().filter((k) => k.active || c.extra[k.id].some(Boolean)).map((k) => html`<tr><th>${k.name}</th>${c.extra[k.id].map((n) => html`<td class="n">${n}</td>`)}<td class="n">${c.extra[k.id].reduce((a, b) => a + b, 0) * s.kinds[k.id]}</td></tr>`)}
   <tr><th colspan="4">Camps</th><td class="n">${c.campPoints}</td></tr></tbody><tfoot><tr><th colspan="4">Total</th><td class="n">${c.total}</td></tr></tfoot></table></div>`;
 export const history = (id) => all(`SELECT a.*, t.status FROM attendance t JOIN activities a ON a.id = t.activity_id WHERE t.cadet_id = ? AND a.cancelled = 0 ORDER BY a.date DESC, a.start DESC`, id);
-export const historyTable = (rows) => (rows.length ? html`<div class="scroll"><table><thead><tr><th>Date</th><th>Activity</th><th>Marked</th><th class="n">Counts as</th></tr></thead><tbody>${rows.map((a) => html`<tr><td><strong>${fDay(a.date)}</strong> <span class="muted">${a.date.slice(0, 4)}</span></td><td>${a.title}, ${fSpan(a.start, a.end)}</td>
+export const historyTable = (rows) => (rows.length ? html`<div class="scroll"><table><thead><tr><th>Date</th><th>Activity</th><th>Marked</th><th class="n">Counts as</th></tr></thead><tbody>${rows.map((a) => html`<tr><td class="day"><strong>${fDay(a.date)}</strong> <span class="muted">${a.date.slice(0, 4)}</span></td><td>${a.title}, ${fSpan(a.start, a.end)}</td>
   <td>${a.status === 'P' ? tag('Present', 'good') : a.status === 'A' ? tag('Absent', 'bad') : tag('On duty (OD)')}</td><td class="n">${a.units}</td></tr>`)}</tbody></table></div>` : empty('No attendance has been taken yet.'));
 export const detailsList = (c, notes) => html`<dl class="details">${[['Regimental number', num(c)], ['Temporary ID', !c.reg_no && c.temp_id], ['Division', c.division], ['Batch', c.batch], ['Rank', c.rank], ['Date of birth', c.dob && fDate(c.dob)],
   ...TEXT.map(([k, t]) => [t, c[k]]), ['Address', c.address], ...(notes ? [['Private notes', c.notes]] : [])].filter(([, v]) => v !== false).map(([t, v]) => html`<div><dt>${t}</dt><dd>${v || html`<span class="muted">Not given</span>`}</dd></div>`)}</dl>`;

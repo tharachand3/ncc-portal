@@ -15,6 +15,7 @@ wait(2500).then(enter).then(async () => {
       w.documentElement.style.scrollbarWidth = 'none';
       for (const e of w.querySelectorAll('.scroll, .tabs')) e.style.scrollbarWidth = 'none';
       if (d.print) for (const sh of w.styleSheets) for (const r of sh.cssRules) if (r.media) { if (r.media.mediaText === 'print') r.media.mediaText = 'all'; else if (/screen/.test(r.media.mediaText)) r.media.mediaText = 'not all'; }
+      if (d.click) for (const e of w.querySelectorAll(d.click)) e.click();
       f.style.height = '700px';
       setTimeout(() => { f.style.height = `${Math.max(500, w.documentElement.scrollHeight)}px`; ok(); }, 500);
     }; });
