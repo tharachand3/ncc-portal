@@ -51,6 +51,8 @@ PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
 
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- Small facts the portal keeps about itself, such as the day of the last downloaded backup.
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS cadets ${CADETS};
 
@@ -272,6 +274,9 @@ const DEFAULTS = {
 for (const [k, v] of Object.entries(DEFAULTS)) run('INSERT OR IGNORE INTO settings VALUES (?,?)', k, String(v));
 export const settings = () =>
   Object.fromEntries(all('SELECT key, value FROM settings').map((r) => [r.key, Number(r.value)]));
+
+export const getMeta = (key) => get('SELECT value FROM meta WHERE key = ?', key)?.value ?? null;
+export const setMeta = (key, value) => run('INSERT OR REPLACE INTO meta VALUES (?,?)', key, String(value));
 
 if (!get('SELECT 1 FROM camp_types')) {
   const add = (...v) => run('INSERT INTO camp_types (name, points) VALUES (?,?)', ...v);
