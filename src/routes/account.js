@@ -64,7 +64,7 @@ const pwPage = (req, error) => page(req, {
   ${field('New password', html`<input name="next" type="password" minlength="10" autocomplete="new-password" required>`, 'At least 10 characters.')}
   ${field('New password again', html`<input name="again" type="password" minlength="10" autocomplete="new-password" required>`)}
   <button class="btn primary">Save password</button></form>
-  ${req.user.must_change && html`<form method="post" action="/logout"><button class="linkish">Log out</button></form>`}`,
+  ${Boolean(req.user.must_change) && html`<form method="post" action="/logout"><button class="linkish">Log out</button></form>`}`,
 });
 r.use('/password', (req, res, next) => (req.user ? next() : res.redirect('/login')));
 r.get('/password', (req, res) => res.send(pwPage(req)));
