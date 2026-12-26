@@ -68,8 +68,8 @@ app.use((req, res, next) => {
 // ---- For looking at pages in a 390 px phone frame. Never merged. ----
 const own = { 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:" };
 app.get('/phone', (req, res) => res.set(own).send(`<!doctype html><meta charset="utf-8"><title>phone</title><body style="margin:0;background:#888;display:flex;gap:12px;align-items:flex-start;font:14px sans-serif"
- data-w="${Number(req.query.w) || 390}" data-u="${[req.query.u || '/'].flat().map((u) => String(u).replace(/["<>]/g, '')).join('|')}" data-as="${req.query.as === 'cadet' ? 'cadet' : req.query.as ? 'ano' : ''}"><script src="/static/look-phone.js"></script>`));
-app.get('/sweep', (req, res) => res.set(own).send(`<!doctype html><meta charset="utf-8"><title>sweep</title><body data-w="${Number(req.query.w) || 390}" data-as="${req.query.as === 'cadet' ? 'cadet' : 'ano'}"><pre id="out">working</pre><script src="/static/look-sweep.js"></script>`));
+ data-w="${Number(req.query.w) || 390}" data-u="${[req.query.u || '/'].flat().map((u) => String(u).replace(/["<>]/g, '')).join('|')}" data-as="${req.query.as === 'cadet' ? 'cadet' : req.query.as ? 'ano' : ''}"><script src="/static/look-phone.js?${Date.now()}"></script>`));
+app.get('/sweep', (req, res) => res.set(own).send(`<!doctype html><meta charset="utf-8"><title>sweep</title><body data-w="${Number(req.query.w) || 390}" data-as="${req.query.as === 'cadet' ? 'cadet' : 'ano'}"><pre id="out">working</pre><script src="/static/look-sweep.js?${Date.now()}"></script>`));
 app.get('/look/:what', (req, res) => {
   const anon = { ...req, user: null, originalUrl: '/login', note: null };
   const first = { ...req, user: { id: 1, role: 'cadet', must_change: 1, tasks: [] }, originalUrl: '/password', note: null };
