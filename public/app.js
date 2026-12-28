@@ -1,5 +1,5 @@
 // Small conveniences. Only the semester planner needs this file; every other form works without it.
-import { readDate, readParades, pretty } from './typed-dates.js';
+import { readDate, readParades, readCampDay, readCampDays, pretty } from './typed-dates.js';
 document.documentElement.classList.add('has-js');
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const on = (s, ev, fn) => $$(s).forEach((el) => el.addEventListener(ev, (e) => fn(el, e)));
@@ -175,19 +175,29 @@ on('[data-pick]', 'click', (b) => {
 
 // Date boxes: type "8 aug" or "8/8" and it is understood. The calendar stays available as a button.
 const localToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+const campDates = {}; // the three dates of the camp form know about each other: start, end and reply
 $$('input[type=date]').forEach((box) => {
   const wrap = document.createElement('span');
   wrap.className = 'datebox';
   const text = document.createElement('input');
+  const { camp } = box.dataset;
   Object.assign(text, { type: 'text', autocomplete: 'off', placeholder: box.name === 'dob' ? '5 aug 2006' : '8 aug', required: box.required, value: box.value ? pretty(box.value) : '' });
   const pick = document.createElement('button');
   Object.assign(pick, { type: 'button', className: 'btn', textContent: 'Calendar' });
   box.required = false; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
   box.replaceWith(wrap);
   wrap.append(text, box, pick);
+  const read = (v) => {
+    if (!camp) return readDate(v, localToday, box.name === 'dob');
+    const day = readCampDay(camp, v, localToday, campDates.start.box.value);
+    const both = day === null && camp !== 'reply' && readCampDays(v, localToday);
+    if (!both) return day;
+    campDates[camp === 'start' ? 'end' : 'start'].set(both[camp === 'start' ? 1 : 0]);
+    return both[camp === 'start' ? 0 : 1];
+  };
   const check = () => {
     const v = text.value.trim();
-    const iso = !v ? '' : box.value && v === pretty(box.value) ? box.value : readDate(v, localToday, box.name === 'dob');
+    const iso = !v ? '' : box.value && v === pretty(box.value) ? box.value : read(v);
     let msg = '';
     if (iso === null) msg = box.name === 'dob' ? 'Type the full date, like 5 aug 2006.' : 'Type a date like 8 aug or 8/8.';
     else if (iso && box.max && iso > box.max) msg = `Choose ${pretty(box.max)} or earlier.`;
@@ -201,6 +211,45 @@ $$('input[type=date]').forEach((box) => {
   text.addEventListener('blur', () => { const iso = check(); if (iso) text.value = pretty(iso); });
   box.addEventListener('change', () => { text.value = box.value ? pretty(box.value) : ''; check(); });
   pick.addEventListener('click', () => box.showPicker());
+  if (!camp) return;
+
+  // Camp form: Enter adds the date and goes to the next box, as Enter does when planning parades.
+  let typed = ''; // what was typed without a year, read again when the first day changes
+  const help = Object.assign(document.createElement('small'), { className: 'problem' });
+  help.setAttribute('role', 'status');
+  wrap.after(help);
+  text.enterKeyHint = 'next';
+  const say = () => { help.textContent = text.value.trim() ? text.validationMessage : ''; };
+  const others = () => { if (camp === 'start') for (const k of ['end', 'reply']) campDates[k].again(); };
+  campDates[camp] = {
+    box,
+    set: (iso) => { typed = ''; box.value = iso; text.value = pretty(iso); check(); say(); },
+    again: () => { if (!typed) return; text.value = typed; const iso = check(); if (iso) text.value = pretty(iso); say(); },
+  };
+  text.addEventListener('input', () => { typed = /\d{4}/.test(text.value) ? '' : text.value; if (help.textContent) say(); });
+  text.addEventListener('blur', () => { say(); others(); });
+  box.addEventListener('change', () => { typed = ''; say(); others(); });
+  text.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    check(); say();
+    if (help.textContent) return;
+    const boxes = $$('input, select, textarea', box.form).filter((x) => x.tabIndex >= 0 && x.offsetParent && x.type !== 'hidden');
+    boxes[boxes.indexOf(text) + 1]?.focus();
+  });
+});
+
+// Camp form: "Type a new name" opens the two boxes for it right there.
+$$('[data-newtype]').forEach((extra) => {
+  const list = extra.closest('form').querySelector('[name=type_id]');
+  const sync = () => {
+    const yes = list.value === 'new';
+    extra.hidden = !yes;
+    $$('input', extra).forEach((x) => { x.required = yes; });
+    return yes;
+  };
+  list.addEventListener('change', () => { if (sync()) extra.querySelector('input').focus(); });
+  sync();
 });
 
 // Semester planner

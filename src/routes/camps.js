@@ -44,32 +44,49 @@ r.get('/', (req, res) => {
 const campForm = (k, button, back) => {
   const mine = (k.batches || '').split(',');
   return html`<form method="post" class="stack">${field('Camp name', input('name', k.name, 'required maxlength="100"'))}
-  <div class="row">${field('Type', select('type_id', campChoices(k.type_id).map((t) => [t.id, `${t.name} (${t.points} points)`]), k.type_id))}${field('Place', input('place', k.place, 'maxlength="100"'))}</div>
-  <div class="row">${field('First day', input('start', k.start, 'type="date" required'))}${field('Last day', input('end', k.end, 'type="date" required'))}${field('Reply by', input('reply_by', k.reply_by, 'type="date" required'))}</div>
+  <div class="row">${field('Type', select('type_id', [...campChoices(k.type_id).map((t) => [t.id, `${t.name} (${t.points} points)`]), ['new', '+ Type a new name']], k.type_id))}${field('Place', input('place', k.place, 'maxlength="100"'))}</div>
+  <div class="row" data-newtype>${field('Name of the new type', input('type_name', '', 'maxlength="80" autocomplete="off"'), 'For example, Army attachment camp. It stays in the list for next time.')}${field('Points for it', input('type_points', '', 'type="number" min="0" max="200" inputmode="numeric"'), 'What each cadet gets for attending.')}</div>
+  <div class="row">${field('First day', input('start', k.start, 'type="date" required data-camp="start"'), 'Type 8 aug, or both days: 8 to 17 aug.')}${field('Last day', input('end', k.end, 'type="date" required data-camp="end"'))}${field('Reply by', input('reply_by', k.reply_by, 'type="date" required data-camp="reply"'))}</div>
   <div class="row">${field('Places for SD', input('seats_sd', k.seats_sd ?? 0, 'type="number" min="0" max="500" required'))}${field('Places for SW', input('seats_sw', k.seats_sw ?? 0, 'type="number" min="0" max="500" required'))}</div>
   <fieldset><legend>Who can attend?</legend><div class="row">${[...new Set([...batches(), ...mine.filter(Boolean).map(Number)])].map((b) => check('batches', b, `Batch ${b}`, mine.includes(String(b))))}</div><small>Leave every batch unticked to include all of them.</small></fieldset>
   ${field('Details for cadets', html`<textarea name="details" rows="4" maxlength="3000">${k.details}</textarea>`, 'For example, documents to bring and reporting time.')}
   <div class="actions"><button class="btn primary">${button}</button><a class="btn" href="${back}">Discard</a></div></form>`;
 };
-function readCamp(b, current) {
-  const type = Number(b.type_id);
-  if (!campChoices(current).some((t) => t.id === type)) throw new Oops('Choose a camp type.');
+/** The type chosen from the list, or the one typed in the form. A name that is already in the list is not added twice. */
+function readType(b, current) {
+  if (b.type_id !== 'new') {
+    const type = campChoices(current).find((t) => t.id === Number(b.type_id));
+    if (!type) throw new Oops('Choose a camp type.');
+    return [() => type.id, ''];
+  }
+  const name = need(b.type_name, 'The name of the new camp type', 80).replace(/\s+/g, ' ');
+  const same = campChoices().find((t) => t.name.toLowerCase() === name.toLowerCase());
+  if (same) return [() => same.id, ` ${same.name} was already in the list, with ${plural(same.points, 'point')}.`];
+  const points = int(b.type_points, 'Points for the new camp type', 0, 200);
+  return [() => run('INSERT INTO camp_types (name, points) VALUES (?,?)', name, points).lastInsertRowid, ` ${name} is now a camp type, with ${plural(points, 'point')}.`];
+}
+/** Checks everything first, so a new type is added only together with its camp. `save` gets the values; the text about the type comes back. */
+function saveCamp(b, current, save) {
+  const [type, note] = readType(b, current);
   const [s, e, by] = [date(b.start, 'The first day'), date(b.end, 'The last day'), date(b.reply_by, 'Reply by')];
   if (e < s) throw new Oops('The last day is before the first day.');
   if (by > s) throw new Oops('The reply date must be on or before the first day of the camp.');
-  return [type, need(b.name, 'The camp name', 100), str(b.place, 100), s, e, by, int(b.seats_sd, 'Places for SD', 0, 500), int(b.seats_sw, 'Places for SW', 0, 500), readBatches(b), str(b.details, 3000)];
+  const rest = [need(b.name, 'The camp name', 100), str(b.place, 100), s, e, by, int(b.seats_sd, 'Places for SD', 0, 500), int(b.seats_sw, 'Places for SW', 0, 500), readBatches(b), str(b.details, 3000)];
+  tx(() => save([type(), ...rest]));
+  return note;
 }
 r.get('/new', (req, res) => res.send(page(req, { title: 'Announce a camp', body: campForm({}, 'Announce camp', '/ano/camps') })));
 r.post('/new', (req, res) => {
-  const id = run('INSERT INTO camps (type_id, name, place, start, end, reply_by, seats_sd, seats_sw, batches, details) VALUES (?,?,?,?,?,?,?,?,?,?)', ...readCamp(req.body)).lastInsertRowid;
-  res.done(`/ano/camps/${id}`, 'Camp announced. Now pin the cadets who must attend.');
+  let id;
+  const note = saveCamp(req.body, null, (camp) => { id = run('INSERT INTO camps (type_id, name, place, start, end, reply_by, seats_sd, seats_sw, batches, details) VALUES (?,?,?,?,?,?,?,?,?,?)', ...camp).lastInsertRowid; });
+  res.done(`/ano/camps/${id}`, `Camp announced.${note} Now pin the cadets who must attend.`);
 });
 r.get('/:id/edit', (req, res) => { const k = find(req); open(k); res.send(page(req, { title: `Edit ${k.name}`, body: campForm(k, 'Save changes', `/ano/camps/${k.id}`) })); });
 r.post('/:id/edit', (req, res) => {
   const k = find(req);
   open(k);
-  run('UPDATE camps SET type_id=?, name=?, place=?, start=?, end=?, reply_by=?, seats_sd=?, seats_sw=?, batches=?, details=? WHERE id=?', ...readCamp(req.body, k.type_id), k.id);
-  res.done(`/ano/camps/${k.id}`, 'Changes saved.');
+  const note = saveCamp(req.body, k.type_id, (camp) => run('UPDATE camps SET type_id=?, name=?, place=?, start=?, end=?, reply_by=?, seats_sd=?, seats_sw=?, batches=?, details=? WHERE id=?', ...camp, k.id));
+  res.done(`/ano/camps/${k.id}`, `Changes saved.${note}`);
 });
 
 /** Everyone who may attend, those with no camp yet first. */
