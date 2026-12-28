@@ -43,6 +43,15 @@ A calmer, product-like look in place of the beret-green frame. Only `style.css` 
 - The ANO can lend schedule, attendance or names work to a cadet until a date. Every save is listed.
 - Lists show SD and SW separately, but it is one platoon under one ANO.
 
+## Calendar and quicker work (28 December 2026)
+- One calendar shows parades, events and camps. It is the planner's own small month, so there is nothing new to learn. A cadet sees only what is meant for them.
+- The PDF follows the college calendar: date, day and a column for each batch, with Saturdays, Sundays and camps shaded. It is written by `src/pdf.js`, because
+  a PDF package would be a large addition for one table.
+- Ranks are still issued for one batch at a time. The view of all batches is only for comparing, so it has no rank boxes.
+- Attendance ahead is a calculation on the planned parades, never a mark. Parades during a camp a cadet is selected for count as OD.
+- Both browser scripts load with the same version number. Earlier a browser could pair a new `app.js` with an old copy of `typed-dates.js` and run neither.
+- A month in the address must be a real one from 2000 to 2099. Two odd ones used to keep the server busy without an end.
+
 ## Previous cadets and a new ANO (23 December 2026)
 - Cadets are never deleted. `active = 0` with `left_why` completed or left moves them to Previous cadets; it can be undone.
 - `final_rules` keeps the point values of the day they finished, so new rules in Settings never change an old total.
