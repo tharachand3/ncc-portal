@@ -200,6 +200,7 @@ th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(-
 .scroll thead th { font-size: .84rem; font-weight: 600; color: var(--soft); vertical-align: bottom; background: #fafafc; border-bottom: 1px solid var(--line); }
 tbody tr:hover > * { background: #f7f7f9; } tbody tr:last-child > * { border-bottom: 0; } tfoot th, tfoot td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 700; font-size: 1.1rem; }
 tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decoration: none; } td a:hover, tbody th a:hover { text-decoration: underline; } .n { text-align: right; } td.low { color: var(--red); font-weight: 700; }
+.group th > span { position: sticky; left: .8rem; }
 .group th, tbody tr.group:hover th { background: #f2f2f4; color: var(--ink); font-weight: 650; font-size: .92rem; }
 .stackable tr:hover > *, .grid tr:hover > * { background: none; }
 .sheet th, .sheet td { border-right: 1px solid var(--line-soft); padding: .4rem .5rem; } .sheet thead th { font-size: .82rem; min-width: 3.6rem; } .sheet select { width: 6.5rem; }
@@ -291,6 +292,9 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
   /* Wide tables move sideways under the name, so it is always clear whose row it is */
   .scroll table:not(.sheet) .name { position: sticky; left: 0; z-index: 1; min-width: 8rem; background: #fff; box-shadow: 8px 0 10px -8px rgb(0 0 0 / .16); } .scroll thead .name { background: #fafafc !important; }
   .scroll table:not(.sheet, .grid, .register) :is(th, td) { padding-left: .55rem; padding-right: .55rem; }
+  /* Register: the name wraps in a narrow column with the % under it, so most of the screen is for the marks */
+  .register { width: auto; } .register tr:not(.group) > th:first-child { padding: .4rem .5rem; box-shadow: 8px 0 10px -8px rgb(0 0 0 / .16); }
+  .register .namepc { display: grid; gap: 0; width: 6.6rem; white-space: normal; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.2; text-align: left; } .register td { min-width: 2.6rem; }
   /* Ranks: number, name, points and the new rank fit side by side, so a rank is never given without seeing the name */
   .sheet, .sheet tbody { display: block; } .sheet thead, .sheet td { display: none; }
   .sheet tr { display: grid; grid-template-columns: 1.35rem minmax(0, 1fr) auto auto; gap: 0 .5rem; align-items: center; padding: .55rem .6rem .55rem .4rem; border-bottom: 1px solid var(--line-soft); }
