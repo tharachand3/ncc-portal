@@ -2,7 +2,7 @@ import { Router } from 'express';
 import ExcelJS from 'exceljs';
 import { all, get, run, tx, campTypes, pointKinds, settings } from '../db.js';
 import { html, raw } from '../html.js';
-import { page, field, input, select, empty, tone, stripes, Oops, DIVISIONS } from '../layout.js';
+import { page, field, input, select, empty, tone, stripes, plural, Oops, DIVISIONS } from '../layout.js';
 import { date, oneOf } from '../forms.js';
 import { pointsFor, trainingYear, batches, allBatches, joiningBatch, isPast, onRoll, RANKS, byPoints, num } from '../rules.js';
 import { today, addDays, fDate, fDay, isDate, dayParts } from '../dates.js';
@@ -13,12 +13,15 @@ const r = Router();
 export default r;
 const COLLEGE = 'SASTRA DEEMED UNIVERSITY, SRINIVASA RAMANUJAN CENTRE, KUMBAKONAM';
 
+const ALL = 'all'; // every current batch together, in the batch list of both pages
+
 // ---- Points and ranks: same columns as the paper "Issue of rank" sheet ----
 const ROMAN = ['I', 'II', 'III'];
 /** Build the sheet as plain data, so an issued list can be kept exactly as it was. */
-function sheet(batch, asOf) {
-  const people = pointsFor({ batch, asOf }).filter(onRoll(batch)).sort(byPoints);
-  const worth = isPast(batch) && people[0]?.rules; // a completed batch keeps its own point values
+function sheet(batch, asOf, division = '') {
+  const every = batch === ALL;
+  const people = pointsFor(every ? { activeOnly: true, asOf } : { batch, asOf }).filter(every ? () => true : onRoll(batch)).filter((c) => !division || c.division === division).sort(byPoints);
+  const worth = !every && isPast(batch) && people[0]?.rules; // a completed batch keeps its own point values
   const types = campTypes().filter((t) => t.active || people.some((c) => c.camps[t.id]));
   const times = (c, k) => c.extra[k.id].reduce((a, b) => a + b, 0);
   const kinds = pointKinds().filter((k) => k.active || people.some((c) => times(c, k)));
@@ -26,34 +29,37 @@ function sheet(batch, asOf) {
     kinds: kinds.map((k) => ({ name: k.name, points: worth ? worth.kinds[k.id] : k.points })),
     types: types.map((t) => ({ name: t.name, points: worth ? worth.camps[t.id] : t.points })),
     rows: people.map((c) => ({
-      id: c.id, reg_no: num(c), rank: c.rank, name: c.name,
+      id: c.id, reg_no: num(c), rank: c.rank, name: c.name, ...(every && { batch: c.batch, division: c.division }),
       years: c.years, paradePoints: c.paradePoints, camps: types.map((t) => c.camps[t.id]), campPoints: c.campPoints, extra: kinds.map((k) => times(c, k)), total: c.total,
     })),
   };
 }
-const heads = (s) => ['S. No.', 'Regimental number', 'Rank', 'Cadet name', ...ROMAN.flatMap((y) => [`Events, year ${y}`, `Parades, year ${y}`]),
-  'Total parade points', ...s.types.map((t) => `${t.name} (${t.points} pts)`), 'Total camp points', ...(s.kinds || []).map((k) => `${k.name} (${k.points} pts)`), 'Total points', 'New rank'];
-const cells = (x, i) => [i + 1, x.reg_no, x.rank, x.name, ...x.years.flatMap((y) => [y.events, y.parades]), x.paradePoints, ...x.camps.map((n) => n || ''), x.campPoints, ...(x.extra || []).map((n) => n || ''), x.total];
-const table = (s, last) => html`<div class="scroll"><table class="sheet"><thead><tr>${heads(s).map((h) => html`<th>${h}</th>`)}</tr></thead>
-  <tbody>${s.rows.map((x, i) => html`<tr>${cells(x, i).map((v, n, row) => html`<td class="${{ 0: 'n sno', 1: 'no', 3: 'name', [row.length - 1]: 'n sum' }[n] || 'n'}">${v}</td>`)}<td class="new">${last(x)}</td></tr>`)}</tbody></table></div>
+// `every` marks a sheet of all batches, which also says who is in which batch and division.
+const heads = (s, every) => ['S. No.', 'Regimental number', 'Rank', 'Cadet name', ...(every ? ['Batch', 'Division'] : []), ...ROMAN.flatMap((y) => [`Events, year ${y}`, `Parades, year ${y}`]),
+  'Total parade points', ...s.types.map((t) => `${t.name} (${t.points} pts)`), 'Total camp points', ...(s.kinds || []).map((k) => `${k.name} (${k.points} pts)`), 'Total points'];
+const cells = (x, i, every) => [i + 1, x.reg_no, x.rank, x.name, ...(every ? [x.batch, x.division] : []), ...x.years.flatMap((y) => [y.events, y.parades]), x.paradePoints, ...x.camps.map((n) => n || ''), x.campPoints, ...(x.extra || []).map((n) => n || ''), x.total];
+/** `last(row)` fills the New rank column. Without it the sheet is only for looking, and ends with the total. */
+const table = (s, last, every) => html`<div class="scroll"><table class="sheet ${last ? '' : 'look'}"><thead><tr>${[...heads(s, every), ...(last ? ['New rank'] : [])].map((h) => html`<th>${h}</th>`)}</tr></thead>
+  <tbody>${s.rows.map((x, i) => html`<tr>${cells(x, i, every).map((v, n, row) => html`<td class="${{ 0: 'n sno', 1: 'no', 3: 'name', [row.length - 1]: 'n sum' }[n] || 'n'}">${v}${n === 1 && !last && html`<span class="small-only">${x.rank}${every && `, ${x.division}, batch ${x.batch}`}</span>`}</td>`)}${last && html`<td class="new">${last(x)}</td>`}</tr>`)}</tbody></table></div>
   <p class="muted small-only">The points of each year are in the Excel file, or here on a wider screen.</p>`;
-async function rankBook(res, s, batch, asOf) {
+/** The Excel file: the paper "Issue of rank" sheet of one batch, or a list of points when `look` says what it is a list of. */
+async function rankBook(res, s, batch, asOf, look) {
+  const every = batch === ALL;
   const book = new ExcelJS.Workbook();
-  const ws = book.addWorksheet(`${batch} batch`, { pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToHeight: 0 } });
-  const h = heads(s);
-  [COLLEGE, `ISSUE OF RANK - ${batch} BATCH`].forEach((t, i) => {
+  const ws = book.addWorksheet(every ? 'All batches' : `${batch} batch`, { pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToHeight: 0 } });
+  const h = [...heads(s, every), ...(look ? [] : ['New rank'])];
+  [COLLEGE, look ? `POINTS - ${look.toUpperCase()}` : `ISSUE OF RANK - ${batch} BATCH`].forEach((t, i) => {
     ws.addRow([t]);
     ws.mergeCells(i + 1, 1, i + 1, h.length);
     Object.assign(ws.getCell(i + 1, 1), { font: { bold: true, size: 13 }, alignment: { horizontal: 'center' } });
   });
   ws.addRow(h).eachCell((c) => { c.font = { bold: true }; c.alignment = { wrapText: true, horizontal: 'center', vertical: 'middle' }; });
-  s.rows.forEach((x, i) => ws.addRow([...cells(x, i), x.newRank || '']));
+  s.rows.forEach((x, i) => ws.addRow([...cells(x, i, every), ...(look ? [] : [x.newRank || ''])]));
   ws.eachRow((row, n) => { if (n > 2) row.eachCell({ includeEmpty: true }, (c) => { c.border = Object.fromEntries(['top', 'left', 'bottom', 'right'].map((k) => [k, { style: 'thin' }])); }); });
   h.forEach((_, i) => { ws.getColumn(i + 1).width = i === 1 ? 22 : i === 3 ? 26 : 11; });
-  ws.addRow([`Rank issued as per the statistics taken till ${fDate(asOf)}.`]);
-  await sendBook(res, book, `rank-list-${batch}-${asOf}.xlsx`);
+  ws.addRow([look ? `Points as per the statistics taken till ${fDate(asOf)}.` : `Rank issued as per the statistics taken till ${fDate(asOf)}.`]);
+  await sendBook(res, book, look ? `points-${look.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${asOf}.xlsx` : `rank-list-${batch}-${asOf}.xlsx`);
 }
-const ALL = 'all';
 /** The batch list on both pages: everyone current together, then each batch by itself. */
 const batchChoices = () => [...(batches().length > 1 ? [[ALL, 'All current batches']] : []), ...allBatches().map((b) => [b, isPast(b) ? `${b} (completed)` : b])];
 /** What was chosen there: 'all', a batch, or the newest batch when nothing was. */
@@ -63,19 +69,24 @@ const DIVISION_NAME = { SD: 'Senior Division (SD)', SW: 'Senior Wing (SW)' };
 const pastDate = (v) => { const d = date(v, 'The statistics date'); if (d > today()) throw new Oops('The statistics date cannot be in the future.'); return d; };
 
 r.get('/ranks', async (req, res) => {
-  const bs = allBatches();
-  const batch = bs.includes(Number(req.query.batch)) ? Number(req.query.batch) : bs[0];
+  const batch = pickBatch(req.query.batch);
+  const division = pickDivision(req.query.division);
   const asOf = isDate(req.query.as_of) ? pastDate(req.query.as_of) : today();
   const issued = all('SELECT id, batch, as_of, issued_on FROM rank_lists ORDER BY id DESC');
   if (!batch) return res.send(page(req, { title: 'Points and ranks', body: empty('Add cadets first. Their points appear here.') }));
-  const s = sheet(batch, asOf);
-  if (req.query.format === 'xlsx') return rankBook(res, s, batch, asOf);
+  const every = batch === ALL;
+  const s = sheet(batch, asOf, division);
+  // Ranks are issued to one whole batch, as on the paper sheet. Any other choice shows the points only.
+  const what = `${every ? 'All current batches' : `Batch ${batch}`}${division && `, ${division} only`}`;
+  const look = every || division ? what : '';
+  if (req.query.format === 'xlsx') return rankBook(res, s, batch, asOf, look);
   res.send(page(req, {
     title: 'Points and ranks',
-    actions: html`<a class="btn" href="/ano/ranks?batch=${batch}&as_of=${asOf}&format=xlsx">Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
-    body: html`<form class="row filters no-print">${field('Batch', select('batch', batchChoices(), batch))}${field('Statistics till', input('as_of', asOf, `type="date" max="${today()}"`))}<button class="btn">Show</button></form>
-    <p class="print-only"><strong>${COLLEGE}</strong><br>Batch ${batch}, statistics till ${fDate(asOf)}</p>
-    ${isPast(batch) ? (s.rows.length ? table(s, (x) => html`<strong>${x.rank}</strong>`) : empty('No one completed in this batch.')) : html`<form method="post" action="/ano/ranks" data-confirm="Issue these ranks? Each cadet's rank changes now, and this list is saved as a permanent copy.">
+    actions: html`<a class="btn" href="/ano/ranks?batch=${batch}&division=${division}&as_of=${asOf}&format=xlsx">Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
+    body: html`<form class="row filters no-print">${field('Batch', select('batch', batchChoices(), batch))}${field('Division', select('division', DIVISIONS, division))}${field('Statistics till', input('as_of', asOf, `type="date" max="${today()}"`))}<button class="btn">Show</button></form>
+    <p class="print-only"><strong>${COLLEGE}</strong><br>${what}, statistics till ${fDate(asOf)}</p>
+    ${look ? html`${s.rows.length ? table(s, null, every) : empty('No cadets here.')}<p class="muted no-print">${what}, ${plural(s.rows.length, 'cadet')}, sorted by points. ${every || !isPast(batch) ? 'To issue ranks, choose one batch with SD and SW.' : ''}</p>`
+    : isPast(batch) ? (s.rows.length ? table(s, (x) => html`<strong>${x.rank}</strong>`) : empty('No one completed in this batch.')) : html`<form method="post" action="/ano/ranks" data-confirm="Issue these ranks? Each cadet's rank changes now, and this list is saved as a permanent copy.">
     <input type="hidden" name="batch" value="${batch}"><input type="hidden" name="as_of" value="${asOf}">
     ${s.rows.length ? table(s, (x) => select(`r${x.id}`, [['', 'No rank'], ...RANKS], x.rank === 'CDT' ? '' : x.rank, `aria-label="New rank"`)) : empty('No current cadets in this batch.')}
     <p class="muted no-print">Sorted by points as a guide. You decide each rank. "No rank" keeps the cadet as CDT.</p>

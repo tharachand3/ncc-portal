@@ -207,7 +207,8 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 @media screen {
   .sheet td:nth-child(4) { white-space: nowrap; font-weight: 650; }
   .sheet th:last-child, .sheet td:last-child { position: sticky; right: 0; min-width: 7.75rem; width: 7.75rem; background: #fafafc; border-left: 1px solid var(--line); box-shadow: 3px 0 0 #fafafc; }
-  .sheet th:nth-last-child(2), .sheet td:nth-last-child(2) { position: sticky; right: 7.55rem; background: #fafafc; font-weight: 700; font-size: 1.05rem; box-shadow: -8px 0 10px -8px rgb(0 0 0 / .18); }
+  .sheet.look th:last-child, .sheet.look td:last-child { min-width: 5rem; width: 5rem; font-weight: 700; font-size: 1.05rem; box-shadow: -8px 0 10px -8px rgb(0 0 0 / .18); }
+  .sheet:not(.look) th:nth-last-child(2), .sheet:not(.look) td:nth-last-child(2) { position: sticky; right: 7.55rem; background: #fafafc; font-weight: 700; font-size: 1.05rem; box-shadow: -8px 0 10px -8px rgb(0 0 0 / .18); }
 }
 .register td, .register thead th { text-align: center; padding: .4rem .5rem; border-right: 1px solid var(--line-soft); } .register tbody tr:not(.group) th { position: sticky; left: 0; background: #fff; white-space: nowrap; } .register td { color: #7b867f; }
 .register thead a { display: grid; line-height: 1.15; color: var(--ink); text-decoration: none; } .register thead a b { font-size: 1.1rem; font-weight: 700; } .register thead small { font-size: .82rem; } .register .bar { display: grid; place-items: center; height: 1.1rem; margin-top: .15rem; color: var(--soft); font-size: .8rem; font-weight: 500; } .register .bar .stripes { width: .75rem; }
