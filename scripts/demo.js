@@ -80,4 +80,11 @@ tx(() => {
   }
   run('INSERT INTO announcements (title, body, pinned, created_at) VALUES (?,?,1,?)', 'Uniform check on Friday', 'Come in full uniform. Boots and beret will be checked.', now);
 });
+// look-only: long names and a busier calendar, to see the pages at their hardest
+const long = ['Bhuvaneshwari Ramanathan', 'Mohammed Abdul Rahman S', 'Venkatasubramanian Krishnamoorthy', 'Sri Lakshmi Narasimhan P', 'Muthukumaraswamy T'];
+all('SELECT id FROM cadets WHERE active = 1 ORDER BY batch DESC, division, name').forEach((c, i) => { if (i % 5 < 2) run('UPDATE cadets SET name = ? WHERE id = ?', `${long[(i + Math.floor(i / 5)) % 5]}${i > 24 ? ' R' : ''}`, c.id); });
+const more = (kind, title, n, s, e, units, batches = '', division = '') => run('INSERT INTO activities (kind, title, date, start, end, units, batches, division) VALUES (?,?,?,?,?,?,?,?)', kind, title, addDays(now, n), s, e, units, batches, division);
+more('event', 'Republic Day parade and flag hoisting', 29, '07:30', '10:00', 1); more('event', 'Blood donation at the Government Hospital', 29, '11:00', '13:00', 1, String(first - 1)); more('parade', 'Drill practice for guard of honour', 23, '16:30', '18:00', 1, String(first), 'SW');
+for (let n = 40; n < 160; n += 7) more('parade', 'Parade', n, n % 2 ? '14:00' : '16:00', '18:00', n % 2 ? 2 : 1);
+run("INSERT INTO camps (type_id, name, place, start, end, reply_by, seats_sd, seats_sw, batches) VALUES (3,'Adventure camp','Ooty',?,?,?,2,2,?)", addDays(now, 60), addDays(now, 66), addDays(now, 40), String(first - 1));
 console.log(`Demo data is ready. Start it with: npm run demo\nLogins are in the README, under "Try the demo".`);
