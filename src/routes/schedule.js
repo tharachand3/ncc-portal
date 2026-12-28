@@ -3,7 +3,7 @@ import { all, get, run, tx, settings, pointKinds } from '../db.js';
 import { html, raw } from '../html.js';
 import { page, field, input, select, empty, who, audience, agenda, dayBlock, slot, stripes, tone, plural, Oops } from '../layout.js';
 import { str, need, int, date, times, readAudience, arr } from '../forms.js';
-import { today, addDays, daysInclusive, weekday, fDay, fDate, fMonth, fSpan, classesFor, isDate } from '../dates.js';
+import { today, addDays, daysInclusive, weekday, fDay, fDate, fMonth, fSpan, classesFor, isDate, isMonth } from '../dates.js';
 import { batches, audienceCadets, campsOn } from '../rules.js';
 import { may } from '../auth.js';
 import plan, { semester } from './plan.js';
@@ -36,14 +36,14 @@ const setCadets = (id, list) => {
 
 /** The month grid and list, shared with the cadet's schedule page. */
 export function monthView(req, items, base, link) {
-  const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : today().slice(0, 7);
+  const m = isMonth(req.query.month) ? req.query.month : today().slice(0, 7);
   const first = `${m}-01`;
   const next = addDays(first, 32).slice(0, 7);
   const last = addDays(`${next}-01`, -1);
   const list = items(first, last);
-  const start = addDays(first, -((weekday(first) + 6) % 7));
-  const cells = [];
-  for (let d = start; d <= last || weekday(d) !== 1; d = addDays(d, 1)) cells.push(d);
+  // Whole weeks, Monday to Sunday. The number of days is worked out first, so this can never run without end.
+  const lead = (weekday(first) + 6) % 7;
+  const cells = Array.from({ length: Math.ceil((lead + daysInclusive(first, last)) / 7) * 7 }, (_, i) => addDays(first, i - lead));
   const on = list.filter((x) => !x.cancelled);
   const parades = on.filter((x) => x.kind === 'parade');
   const events = on.length - parades.length;
