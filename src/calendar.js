@@ -55,7 +55,7 @@ export function monthCard(first, { acts, camps }, to) {
     if (!on.length && !away.length) return html`<span class="${cls}">${Number(d.slice(8))}<i></i></span>`;
     const text = `${fDay(d)}: ${[...on.map((a) => `${a.title}, ${fSpan(a.start, a.end)}`), ...away.map((k) => `${k.name} (camp)`)].join('; ')}`;
     const inside = html`${Number(d.slice(8))}<i>${on.length ? hours(on[0]) : 'Camp'}</i>${on.length > 1 && html`<em>+${on.length - 1}</em>`}`;
-    const look = `has ${on.length ? tone(on[0]) : 'cp'} ${away.length ? 'away' : ''} ${cls}`;
+    const look = `has ${on.length ? tone(on[0]) : 'cp'} ${away.length ? 'camping' : ''} ${cls}`;
     const href = on.length ? to.act(on[0]) : to.camp(away[0]);
     return href ? html`<a class="${look}" href="${href}" aria-label="${text}" title="${text}">${inside}</a>` : html`<span class="${look}" role="img" aria-label="${text}" title="${text}">${inside}</span>`;
   };
