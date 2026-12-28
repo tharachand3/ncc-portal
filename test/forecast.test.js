@@ -56,7 +56,7 @@ test('the page shows it to the ANO only, and saves nothing', async () => {
   const sir = await visitor('sir');
   const url = `/ano/register/ahead?to=${day(30)}`;
   const page = await sir.text(url);
-  assert.match(page, /Asha Sw<\/a><small>SW, 2025<\/small><\/td><td class="n ">100%<\/td><td class="n ">100%<\/td><td><span class="tag warn">Must attend 2 of 4<\/span>/);
+  assert.match(page, /Asha Sw<\/a><small>SW, 2025<\/small><\/td><td class="n " data-label="Now">100%<\/td><td class="n " data-label="If they attend all">100%<\/td><td><span class="tag good">Must attend 2 of 4<\/span>/);
   assert.match(page, /Bala Sd.*?<span class="tag bad">Needs 1 more parade<\/span>/s);
   assert.ok(page.indexOf('Charu Old') < page.indexOf('Bala Sd') && page.indexOf('Bala Sd') < page.indexOf('Asha Sw'), 'the most serious comes first');
   assert.ok(page.includes('1 earlier parade without attendance is not counted'));
