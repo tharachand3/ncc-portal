@@ -17,6 +17,7 @@ wait(2500).then(enter).then(async () => {
       if (d.print) for (const sh of w.styleSheets) for (const r of sh.cssRules) if (r.media) { if (r.media.mediaText === 'print') r.media.mediaText = 'all'; else if (/screen/.test(r.media.mediaText)) r.media.mediaText = 'not all'; }
       if (d.old) for (const sh of w.styleSheets) for (const r of sh.cssRules) if (r.media) for (let i = r.cssRules.length - 1; i >= 0; i--) if (/^\.register/.test(r.cssRules[i].selectorText || '') && /max-width/.test(r.media.mediaText)) r.deleteRule(i);
       if (d.side) for (const e of w.querySelectorAll('.scroll')) e.scrollLeft = Number(d.side);
+      for (const e of w.querySelectorAll('input[type=password]')) e.value = 'only sample text';
       if (d.click) for (const e of w.querySelectorAll(d.click)) e.click();
       f.style.height = '700px';
       setTimeout(() => { f.style.height = `${Math.max(500, w.documentElement.scrollHeight)}px`; ok(); }, 500);
