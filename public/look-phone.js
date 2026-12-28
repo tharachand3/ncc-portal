@@ -2,7 +2,7 @@
 const d = document.body.dataset;
 const enter = () => (d.as ? fetch('/demo', { method: 'POST', body: new URLSearchParams({ as: d.as }) }) : Promise.resolve());
 const box = document.createElement('div'); box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'display:flex;gap:12px;align-items:flex-start'; document.body.append(box);
-const label = document.createElement('p'); label.textContent = 'phones follow'; label.style.cssText = 'position:absolute;left:0;bottom:0;margin:0'; document.body.append(label);
+const label = document.createElement('p'); label.textContent = 'phones follow'; label.style.cssText = 'position:fixed;right:0;bottom:0;margin:0;opacity:.01'; document.body.append(label);
 const wait = (ms) => new Promise((k) => setTimeout(k, ms));
 wait(2500).then(enter).then(async () => {
   let n = 0;
