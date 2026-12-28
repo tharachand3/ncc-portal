@@ -308,6 +308,11 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
   /* Register: the name wraps in a narrow column with the % under it, so most of the screen is for the marks */
   .register { width: auto; } .register tr:not(.group) > th:first-child { padding: .4rem .5rem; box-shadow: 8px 0 10px -8px rgb(0 0 0 / .16); }
   .register .namepc { display: grid; gap: 0; width: 6.6rem; white-space: normal; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.2; text-align: left; } .register td { min-width: 2.6rem; }
+  /* Attendance ahead: what each cadet must do sits beside the name, with the two percentages below, so nothing is off the screen */
+  .ahead, .ahead tbody { display: block; } .ahead thead { display: none; }
+  .ahead tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .8rem; padding: .7rem .8rem; border-bottom: 1px solid var(--line-soft); } .ahead tr:last-child { border: 0; }
+  .scroll table.ahead.ahead td { position: static; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; overflow-wrap: anywhere; }
+  .ahead td:nth-child(4) { grid-area: 1 / 2; } .scroll table.ahead.ahead td:nth-child(n+3) { text-align: right; } .ahead td.n::before { content: attr(data-label) ' '; font-size: .88rem; font-weight: 400; color: var(--soft); }
   /* Ranks: number, name, points and the new rank fit side by side, so a rank is never given without seeing the name */
   .sheet, .sheet tbody { display: block; } .sheet thead, .sheet td { display: none; }
   .sheet tr { display: grid; grid-template-columns: 1.35rem minmax(0, 1fr) auto auto; gap: 0 .5rem; align-items: center; padding: .55rem .6rem .55rem .4rem; border-bottom: 1px solid var(--line-soft); }
