@@ -17,6 +17,7 @@ import username from './username.js';
 import campPages, { campRows, CAMP_LIST } from './camps.js';
 import notices from './notices.js';
 import ranks from './ranks.js';
+import forecast from './forecast.js';
 import setup from './settings.js';
 import backups, { daysSinceDownload } from './backups.js';
 
@@ -95,6 +96,7 @@ r.use('/username', username);
 r.use('/helpers', helpers);
 r.use('/camps', campPages);
 r.use('/announcements', notices);
+r.use('/register/ahead', forecast);
 r.use('/', ranks);
 r.use('/settings', setup);
 r.use('/backups', backups);

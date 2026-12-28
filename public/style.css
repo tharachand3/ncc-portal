@@ -213,6 +213,7 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 .register td, .register thead th { text-align: center; padding: .4rem .5rem; border-right: 1px solid var(--line-soft); } .register tbody tr:not(.group) th { position: sticky; left: 0; background: #fff; white-space: nowrap; } .register td { color: #7b867f; }
 .register thead a { display: grid; line-height: 1.15; color: var(--ink); text-decoration: none; } .register thead a b { font-size: 1.1rem; font-weight: 700; } .register thead small { font-size: .82rem; } .register .bar { display: grid; place-items: center; height: 1.1rem; margin-top: .15rem; color: var(--soft); font-size: .8rem; font-weight: 500; } .register .bar .stripes { width: .75rem; }
 .register td.n { color: var(--soft); white-space: nowrap; } .register td.n strong { color: var(--ink); font-weight: 700; font-size: 1.05rem; }
+.ahead td .tag { white-space: nowrap; } .ahead td.name small { font-weight: 400; } .ahead thead .n { min-width: 5.2rem; }
 .namepc { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } .namepc strong { font-weight: 700; } .namepc .low { color: var(--red); }
 @media screen and (min-width: 48rem) { .register tr:not(.group) > :last-child { position: sticky; right: 0; background: #fff; border-left: 1px solid var(--line); } .register thead tr:not(.group) > :last-child { background: #fafafc; } }
 .register thead th:first-child { position: sticky; left: 0; z-index: 1; }
