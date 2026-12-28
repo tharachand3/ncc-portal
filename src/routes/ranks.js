@@ -4,7 +4,7 @@ import { all, get, run, tx, campTypes, pointKinds, settings } from '../db.js';
 import { html, raw } from '../html.js';
 import { page, field, input, select, empty, tone, stripes, Oops, DIVISIONS } from '../layout.js';
 import { date, oneOf } from '../forms.js';
-import { pointsFor, trainingYear, allBatches, isPast, onRoll, RANKS, byPoints, num } from '../rules.js';
+import { pointsFor, trainingYear, batches, allBatches, joiningBatch, isPast, onRoll, RANKS, byPoints, num } from '../rules.js';
 import { today, addDays, fDate, fDay, isDate, dayParts } from '../dates.js';
 import { sendBook } from '../excel.js';
 import { semester } from './plan.js';
@@ -53,7 +53,13 @@ async function rankBook(res, s, batch, asOf) {
   ws.addRow([`Rank issued as per the statistics taken till ${fDate(asOf)}.`]);
   await sendBook(res, book, `rank-list-${batch}-${asOf}.xlsx`);
 }
-const batchChoices = () => allBatches().map((b) => [b, isPast(b) ? `${b} (completed)` : b]);
+const ALL = 'all';
+/** The batch list on both pages: everyone current together, then each batch by itself. */
+const batchChoices = () => [...(batches().length > 1 ? [[ALL, 'All current batches']] : []), ...allBatches().map((b) => [b, isPast(b) ? `${b} (completed)` : b])];
+/** What was chosen there: 'all', a batch, or the newest batch when nothing was. */
+const pickBatch = (v) => { const bs = allBatches(); return v === ALL && batches().length ? ALL : bs.includes(Number(v)) ? Number(v) : bs[0]; };
+const pickDivision = (v) => (['SD', 'SW'].includes(v) ? v : '');
+const DIVISION_NAME = { SD: 'Senior Division (SD)', SW: 'Senior Wing (SW)' };
 const pastDate = (v) => { const d = date(v, 'The statistics date'); if (d > today()) throw new Oops('The statistics date cannot be in the future.'); return d; };
 
 r.get('/ranks', async (req, res) => {
@@ -112,6 +118,10 @@ r.get('/ranks/:id', async (req, res) => {
 function ranges(batch) {
   const now = today();
   const month = String(settings().year_start_month).padStart(2, '0');
+  if (batch === ALL) { // only what means the same for every batch
+    const joined = `${joiningBatch()}-${month}-01`;
+    return [['Last 60 days', addDays(now, -60), now], ['This semester', semester().first, semester().last], ['This full year', joined, addDays(`${joiningBatch() + 1}-${month}-01`, -1)]];
+  }
   const start = (n) => `${batch + n - 1}-${month}-01`;
   const year = (n) => [start(n), addDays(start(n + 1), -1)];
   const every = (last) => ['All years', start(1), year(last)[1]];
@@ -123,19 +133,20 @@ function ranges(batch) {
     ...trained(Math.min(current - 1, 3)), ...(current > 1 ? [every(current)] : [])];
 }
 r.get('/register', async (req, res) => {
-  const bs = allBatches();
-  const batch = bs.includes(Number(req.query.batch)) ? Number(req.query.batch) : bs[0];
-  const division = ['SD', 'SW'].includes(req.query.division) ? req.query.division : '';
+  const batch = pickBatch(req.query.batch);
+  const division = pickDivision(req.query.division);
   if (!batch) return res.send(page(req, { title: 'Attendance register', body: empty('Add cadets first.') }));
-  const past = isPast(batch);
+  const every = batch === ALL;
+  const past = !every && isPast(batch);
   const [, first, last] = past ? ranges(batch).at(-1) : [];
   const to = isDate(req.query.to) ? req.query.to : last || today();
   const from = isDate(req.query.from) ? req.query.from : first || addDays(to, -60);
+  const listed = every ? (c) => c.active : onRoll(batch);
+  const cadets = all("SELECT * FROM cadets WHERE (? = '' OR division = ?) ORDER BY batch DESC, division, name", division, division).filter((c) => (every || c.batch === batch) && listed(c));
+  const marks = new Map(all('SELECT t.activity_id a, t.cadet_id c, t.status s FROM attendance t JOIN activities x ON x.id = t.activity_id WHERE x.date BETWEEN ? AND ?', from, to).map((m) => [`${m.a}/${m.c}`, m.s]));
   const acts = all(`SELECT * FROM activities a WHERE cancelled = 0 AND marked_at IS NOT NULL AND date BETWEEN ? AND ?
-    AND EXISTS (SELECT 1 FROM attendance t JOIN cadets c ON c.id = t.cadet_id WHERE t.activity_id = a.id AND c.batch = ?) ORDER BY date, start`, from, to, batch);
-  const cadets = all("SELECT * FROM cadets WHERE batch = ? AND (? = '' OR division = ?) ORDER BY division, name", batch, division, division).filter(onRoll(batch));
-  const marks = new Map(all(`SELECT t.activity_id a, t.cadet_id c, t.status s FROM attendance t JOIN activities x ON x.id = t.activity_id WHERE x.date BETWEEN ? AND ?`, from, to).map((m) => [`${m.a}/${m.c}`, m.s]));
-  const percents = new Map(pointsFor({ batch }).map((c) => [c.id, c.percent]));
+    AND EXISTS (SELECT 1 FROM attendance t JOIN cadets c ON c.id = t.cadet_id WHERE t.activity_id = a.id AND ${every ? 'c.active = ?' : 'c.batch = ?'}) ORDER BY date, start`, from, to, every ? 1 : batch);
+  const percents = new Map(pointsFor(every ? { activeOnly: true } : { batch }).map((c) => [c.id, c.percent]));
   const min = settings().min_attendance;
   const rows = cadets.map((c) => {
     const ms = acts.map((a) => marks.get(`${a.id}/${c.id}`) || '');
@@ -143,23 +154,27 @@ r.get('/register', async (req, res) => {
   });
   const q = `batch=${batch}&division=${division}&from=${from}&to=${to}`;
   if (req.query.format === 'xlsx') {
+    // With every batch together, one more column says which batch each cadet is in. The rest is the same sheet.
     const book = new ExcelJS.Workbook();
-    const ws = book.addWorksheet('Attendance', { views: [{ state: 'frozen', xSplit: 4, ySplit: 1 }] });
-    ws.addRow(['Name', 'Regimental number', 'Division', 'Parade attendance %', ...acts.map((a) => `${fDate(a.date)} ${a.title} (${a.units})`), 'Total attended']).eachCell((c) => { c.font = { bold: true }; c.alignment = { wrapText: true }; });
-    rows.forEach((x) => ws.addRow([x.c.name, num(x.c), x.c.division, x.percent ?? '', ...x.ms, x.total]));
+    const ws = book.addWorksheet('Attendance', { views: [{ state: 'frozen', xSplit: every ? 5 : 4, ySplit: 1 }] });
+    ws.addRow(['Name', 'Regimental number', ...(every ? ['Batch'] : []), 'Division', 'Parade attendance %', ...acts.map((a) => `${fDate(a.date)} ${a.title} (${a.units})`), 'Total attended']).eachCell((c) => { c.font = { bold: true }; c.alignment = { wrapText: true }; });
+    rows.forEach((x) => ws.addRow([x.c.name, num(x.c), ...(every ? [x.c.batch] : []), x.c.division, x.percent ?? '', ...x.ms, x.total]));
     ws.getColumn(1).width = 26;
     ws.getColumn(2).width = 22;
-    return sendBook(res, book, `attendance-${batch}-${from}-to-${to}.xlsx`);
+    return sendBook(res, book, `attendance-${every ? 'all-batches' : batch}-${from}-to-${to}.xlsx`);
   }
+  // Rows are set apart by division, and by batch too when every batch is shown.
+  const group = (c) => `${every ? `Batch ${c.batch}, ` : ''}${DIVISION_NAME[c.division]}`;
+  const sizes = Map.groupBy(rows, (x) => group(x.c));
   res.send(page(req, {
     title: 'Attendance register',
     actions: html`${acts.length > 0 && !past && html`<button type="button" class="btn primary js" data-editmarks>Edit attendance</button>`}<a class="btn" href="/ano/register?${q}&format=xlsx">Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
     body: html`<form class="row filters no-print">${field('Batch', select('batch', batchChoices(), batch))}${field('Division', select('division', DIVISIONS, division))}${field('From', input('from', from, 'type="date"'))}${field('To', input('to', to, 'type="date"'))}<button class="btn">Show</button></form>
     <nav class="tabs no-print" aria-label="Quick dates">${ranges(batch).map(([t, a, b]) => html`<a href="?${`batch=${batch}&division=${division}&from=${a}&to=${b}`}" ${from === a && to === b && raw('aria-current="page"')}>${t}</a>`)}</nav>
-    <p>Batch ${batch}, ${fDate(from)} to ${fDate(to)}. P is present, A is absent, OD is on duty. Two stripes means it counts as 2 parades. The % is for all parades so far, and is red below ${min}%.</p>
+    <p>${every ? 'All current batches' : `Batch ${batch}`}, ${fDate(from)} to ${fDate(to)}. P is present, A is absent, OD is on duty. Two stripes means it counts as 2 parades. The % is for all parades so far, and is red below ${min}%.</p>
     ${acts.length ? html`<form method="post" action="/ano/register" data-marks>${Object.entries({ batch, division, from, to }).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
     <div class="scroll"><table class="register"><thead><tr><th><span class="namepc">Name<span>Parades %</span></span></th>${acts.map((a) => html`<th title="${a.title}"><a href="/ano/schedule/${a.id}/attendance"><small>${dayParts(a.date).day}</small><b>${Number(a.date.slice(8))}</b><small>${dayParts(a.date).month}</small></a><span class="bar ${tone(a)}">${a.kind === 'parade' ? stripes(a.units) : 'Event'}</span></th>`)}<th class="n">Total</th></tr></thead>
-    <tbody>${rows.map((x, i) => html`${x.c.division !== rows[i - 1]?.c.division && html`<tr class="group"><th colspan="${acts.length + 2}">${x.c.division === 'SD' ? 'Senior Division (SD)' : 'Senior Wing (SW)'}, ${rows.filter((y) => y.c.division === x.c.division).length}</th></tr>`}<tr><th><span class="namepc"><a href="/ano/cadets/${x.c.id}">${x.c.name}</a><strong class="${x.percent !== null && x.percent < min ? 'low' : ''}">${x.percent === null ? '' : `${x.percent}%`}</strong></span></th>${x.ms.map((m, i) => html`<td class="k${m}" ${m && html`data-mark="m${acts[i].id}_${x.c.id}" data-was="${m}" data-who="${x.c.name}, ${fDay(acts[i].date)}"`}>${m}</td>`)}<td class="n"><strong>${x.total}</strong> of ${x.held}</td></tr>`)}</tbody></table></div>
+    <tbody>${rows.map((x, i) => html`${(!i || group(x.c) !== group(rows[i - 1].c)) && html`<tr class="group"><th colspan="${acts.length + 2}"><span>${group(x.c)}, ${sizes.get(group(x.c)).length}</span></th></tr>`}<tr><th><span class="namepc"><a href="/ano/cadets/${x.c.id}">${x.c.name}</a><strong class="${x.percent !== null && x.percent < min ? 'low' : ''}">${x.percent === null ? '' : `${x.percent}%`}</strong></span></th>${x.ms.map((m, i) => html`<td class="k${m}" ${m && html`data-mark="m${acts[i].id}_${x.c.id}" data-was="${m}" data-who="${x.c.name}, ${fDay(acts[i].date)}"`}>${m}</td>`)}<td class="n"><strong>${x.total}</strong> of ${x.held}</td></tr>`)}</tbody></table></div>
     <div class="savebar" data-markbar hidden><span data-markcount role="status"></span><div class="actions"><button type="button" class="btn" data-cancelmarks>Cancel</button><button class="btn primary" ${raw('disabled')} data-savemarks>Save changes</button></div></div></form>` : empty('No attendance was taken between these dates.')}`,
   }));
 });
