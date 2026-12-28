@@ -1,6 +1,7 @@
 // Small conveniences. Only the semester planner needs this file; every other form works without it.
-import { readDate, readParades, readCampDay, readCampDays, pretty } from './typed-dates.js';
 document.documentElement.classList.add('has-js');
+// Fetched with the same version as this file. Without it a browser could pair this file with an older copy it had kept, and then nothing here would run.
+const { readDate, readParades, readCampDay, readCampDays, pretty } = await import(`./typed-dates.js${new URL(import.meta.url).search}`);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const on = (s, ev, fn) => $$(s).forEach((el) => el.addEventListener(ev, (e) => fn(el, e)));
 

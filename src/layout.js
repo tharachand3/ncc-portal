@@ -10,14 +10,16 @@ import { all, get } from './db.js';
 // The file's time was used before, but hosts such as Vercel give every file the same time, so old styles stayed cached.
 // The fingerprint is worked out again only when the file's time changes, so editing a file locally still shows at once.
 const stamps = new Map();
-const stamp = (f) => {
-  const file = new URL(`../public/${f}`, import.meta.url);
-  const time = statSync(file).mtimeMs;
-  const seen = stamps.get(f);
+const stamp = (...names) => {
+  const files = names.map((f) => new URL(`../public/${f}`, import.meta.url));
+  const time = files.map((f) => statSync(f).mtimeMs).join();
+  const seen = stamps.get(names[0]);
   if (seen?.time === time) return seen.hash;
-  const hash = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 10);
-  stamps.set(f, { time, hash });
-  return hash;
+  const hash = createHash('sha1');
+  for (const f of files) hash.update(readFileSync(f));
+  const text = hash.digest('hex').slice(0, 10);
+  stamps.set(names[0], { time, hash: text });
+  return text;
 };
 
 export class Oops extends Error {
@@ -45,7 +47,7 @@ export function page(req, { title, body, actions, at }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | NCC Portal, SASTRA SRC</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=${stamp('style.css')}"><script src="/static/app.js?v=${stamp('app.js')}" type="module"></script></head>
+<link rel="stylesheet" href="/static/style.css?v=${stamp('style.css')}"><script src="/static/app.js?v=${stamp('app.js', 'typed-dates.js')}" type="module"></script></head>
 <body class="${u ? 'app' : 'plain'}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="side">
