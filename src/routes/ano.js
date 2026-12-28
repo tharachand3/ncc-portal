@@ -6,6 +6,7 @@ import { only, may } from '../auth.js';
 import { DEMO } from '../config.js';
 import { today, addDays, fDay, fDate, fSpan } from '../dates.js';
 import { pointsFor } from '../rules.js';
+import { homeCalendar, linksFor } from '../calendar.js';
 import { dayPanel, todaysItems, nextItem, markButton } from './home.js';
 import schedule from './schedule.js';
 import cadets from './cadets.js';
@@ -17,6 +18,7 @@ import username from './username.js';
 import campPages, { campRows, CAMP_LIST } from './camps.js';
 import notices from './notices.js';
 import ranks from './ranks.js';
+import forecast from './forecast.js';
 import setup from './settings.js';
 import backups, { daysSinceDownload } from './backups.js';
 
@@ -80,6 +82,7 @@ r.get('/', (req, res) => {
     ${dayPanel({ items, next: nextItem(), actions, quiet: html`<a class="btn quiet" href="/ano/schedule/new?from=${now}">Add a parade today</a>`,
       side: html`<p class="strength"><span><b>${div('SD')}</b> SD</span><span><b>${div('SW')}</b> SW</span><span><b>${cadets.length}</b> cadets</span></p>` })}
     ${jobs.length > 0 && html`<section><h2>Things to do <b class="count">${jobs.length}</b></h2><ul class="lines jobs">${jobs.map(([what, detail, text, href]) => html`<li><div><strong>${what}</strong>${detail && html`<span>${detail}</span>`}</div><a class="btn small" href="${href}">${text}</a></li>`)}</ul></section>`}
+    ${homeCalendar('/ano/schedule', linksFor('/ano/schedule', (k) => `/ano/camps/${k.id}`))}
     <div class="cols"><section><h2>Next 7 days</h2>${week.length ? agenda(week) : empty('Nothing scheduled.')}</section>
     <section><h2>Open camps</h2>${camps.length ? campRows(camps) : empty('No camp is open.')}</section>
     <section><h2>No camp yet <b class="count">${need.length}</b></h2>${need.length ? html`${people(need.sort((a, b) => b.year - a.year), (c) => tag(`Year ${c.year}`, c.year === 3 ? 'bad' : ''))}
@@ -95,6 +98,7 @@ r.use('/username', username);
 r.use('/helpers', helpers);
 r.use('/camps', campPages);
 r.use('/announcements', notices);
+r.use('/register/ahead', forecast);
 r.use('/', ranks);
 r.use('/settings', setup);
 r.use('/backups', backups);

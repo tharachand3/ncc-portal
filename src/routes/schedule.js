@@ -3,10 +3,12 @@ import { all, get, run, tx, settings, pointKinds } from '../db.js';
 import { html, raw } from '../html.js';
 import { page, field, input, select, empty, who, audience, agenda, dayBlock, slot, stripes, tone, plural, Oops } from '../layout.js';
 import { str, need, int, date, times, readAudience, arr } from '../forms.js';
-import { today, addDays, daysInclusive, weekday, fDay, fDate, fMonth, fSpan, classesFor, isDate } from '../dates.js';
+import { today, addDays, daysInclusive, weekday, fDay, fDate, fMonth, fSpan, classesFor, isDate, isMonth } from '../dates.js';
 import { batches, audienceCadets, campsOn } from '../rules.js';
 import { may } from '../auth.js';
 import plan, { semester } from './plan.js';
+import { dated, campsOnDay, monthCard, legend, linksFor } from '../calendar.js';
+import { calendarPage, viewTabs } from './calendar.js';
 
 const r = Router();
 export default r;
@@ -34,16 +36,16 @@ const setCadets = (id, list) => {
   for (const c of list) if (get('SELECT 1 FROM cadets WHERE id = ?', c)) run('INSERT INTO activity_cadets VALUES (?,?)', id, c);
 };
 
-/** The month grid and list, shared with the cadet's schedule page. */
-export function monthView(req, items, base, link) {
-  const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : today().slice(0, 7);
+/** The month grid and list, shared with the cadet's schedule page. `cadet` is whose page it is, `to` where the small calendar leads. */
+export function monthView(req, items, base, link, to, cadet = null) {
+  const m = isMonth(req.query.month) ? req.query.month : today().slice(0, 7);
   const first = `${m}-01`;
   const next = addDays(first, 32).slice(0, 7);
   const last = addDays(`${next}-01`, -1);
   const list = items(first, last);
-  const start = addDays(first, -((weekday(first) + 6) % 7));
-  const cells = [];
-  for (let d = start; d <= last || weekday(d) !== 1; d = addDays(d, 1)) cells.push(d);
+  // Whole weeks, Monday to Sunday. The number of days is worked out first, so this can never run without end.
+  const lead = (weekday(first) + 6) % 7;
+  const cells = Array.from({ length: Math.ceil((lead + daysInclusive(first, last)) / 7) * 7 }, (_, i) => addDays(first, i - lead));
   const on = list.filter((x) => !x.cancelled);
   const parades = on.filter((x) => x.kind === 'parade');
   const events = on.length - parades.length;
@@ -51,15 +53,18 @@ export function monthView(req, items, base, link) {
   // Days grouped by time, so the month's total can be checked at a glance.
   const groups = [...Map.groupBy(parades, (x) => `${fSpan(x.start, x.end)}|${x.units}`)].map(([k, l]) => ({ time: k.split('|')[0], a: l[0], days: l.length, total: sum(l) })).sort((x, y) => y.days - x.days);
   const s = semester(`${m.slice(0, 4)}-${Number(m.slice(5)) >= 7 ? 7 : 1}`);
+  const data = dated(first, last, cadet);
   const inSem = sum(items(s.first, s.last).filter((x) => x.kind === 'parade' && !x.cancelled));
-  return html`<div class="monthbar"><a class="btn" href="${base}?month=${addDays(first, -1).slice(0, 7)}" aria-label="Previous month">Previous</a>
+  return html`${viewTabs(base, 'month')}<div class="monthbar"><a class="btn" href="${base}?month=${addDays(first, -1).slice(0, 7)}" aria-label="Previous month">Previous</a>
   <h2>${fMonth(first)}</h2><a class="btn" href="${base}?month=${next}" aria-label="Next month">Next</a>${m !== today().slice(0, 7) && html`<a class="btn quiet" href="${base}">This month</a>`}</div>
   <section class="tally" aria-label="Parades this month"><p class="sum"><strong>${plural(sum(parades), 'parade')}</strong> in ${fMonth(first).split(' ')[0]}</p>
     ${groups.map((g) => html`<p class="${tone(g.a)}">${stripes(g.a.units)}${g.time}<span>${plural(g.days, 'day')} × ${g.a.units} = <strong>${g.total}</strong></span></p>`)}
     <p><strong>${events}</strong> ${events === 1 ? 'event or duty' : 'events and duties'}</p><p class="rest"><strong>${inSem}</strong> parades, ${s.name}</p></section>
+  <div class="small-only">${monthCard(first, data, to)}${legend}</div>
   <div class="cal" aria-hidden="true">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => html`<b>${d}</b>`)}
   ${cells.map((d) => html`<div class="${d.slice(0, 7) === m ? '' : 'out'} ${d === today() ? 'now' : ''}"><i>${Number(d.slice(8))}</i>
-    ${list.filter((x) => x.date === d).map((x) => html`<a tabindex="-1" class="${tone(x)} ${x.cancelled ? 'off' : ''}" href="${link(x)}"><strong>${fSpan(x.start, x.end).replace(/ pm$/, '')}</strong>${x.kind === 'parade' ? stripes(x.units) : ''}${(x.kind === 'event' || x.title !== 'Parade') && html`<span>${x.title}</span>`}</a>`)}</div>`)}</div>
+    ${list.filter((x) => x.date === d).map((x) => html`<a tabindex="-1" class="${tone(x)} ${x.cancelled ? 'off' : ''}" href="${link(x)}"><strong>${fSpan(x.start, x.end).replace(/ pm$/, '')}</strong>${x.kind === 'parade' ? stripes(x.units) : ''}${(x.kind === 'event' || x.title !== 'Parade') && html`<span>${x.title}</span>`}</a>`)}
+    ${campsOnDay(data.camps, d).map((k) => { const href = to.camp(k); return href ? html`<a tabindex="-1" class="cp" href="${href}"><span>${k.name}</span></a>` : html`<em class="cp">${k.name}</em>`; })}</div>`)}</div>
   ${list.length ? agenda(list, (x) => x.actions) : empty('Nothing is scheduled this month.')}`;
 }
 
@@ -75,9 +80,12 @@ r.get('/', may('schedule', 'attendance'), (req, res) => {
   res.send(page(req, {
     title: 'Schedule',
     actions: can('schedule') && html`<a class="btn primary" href="/ano/schedule/plan">Plan parades</a><a class="btn" href="/ano/schedule/new?kind=event">Add event or duty</a>`,
-    body: monthView(req, items, '/ano/schedule', (a) => (can('schedule') ? `/ano/schedule/${a.id}/edit` : `#a${a.id}`)),
+    body: monthView(req, items, '/ano/schedule', (a) => (can('schedule') ? `/ano/schedule/${a.id}/edit` : `#a${a.id}`), links(req)),
   }));
 });
+/** Only the ANO can open a camp's page. A helper sees its name. */
+const links = (req) => linksFor('/ano/schedule', (k) => (req.user.role === 'ano' ? `/ano/camps/${k.id}` : null));
+r.get('/calendar', may('schedule', 'attendance'), (req, res) => calendarPage(req, res, { base: '/ano/schedule', to: links(req) }));
 
 r.get('/new', add, (req, res) => {
   const kind = req.query.kind === 'event' ? 'event' : 'parade';

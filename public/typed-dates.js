@@ -42,6 +42,45 @@ export function readDate(text, today, needYear = false) {
     .sort((a, b) => Math.abs(Date.parse(a) - Date.parse(today)) - Math.abs(Date.parse(b) - Date.parse(today)))[0] || null;
 }
 
+const DAY = 86400000;
+const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+/** The first day from `start` on that matches, going forward or back, for at most a year. A day alone, like "19", takes the nearest month that way. */
+function nearest(p, start, way) {
+  for (let i = 0; i <= 366; i++) {
+    const iso = isoOf(Date.parse(start) + way * i * DAY);
+    const [, m, d] = iso.split('-').map(Number);
+    if (d === p.d && (!p.m || p.m === m)) return iso;
+  }
+  return null;
+}
+/**
+ * A date for a camp. A camp lies ahead, so with no year "18 aug" is the coming August, not the one that has passed.
+ * `box` is start, end or reply. The last day is read from the first day on, and the reply date back from it.
+ */
+export function readCampDay(box, text, today, start = '') {
+  const p = parts(text);
+  if (!p) return readDate(text, today); // today, tomorrow
+  if (p.y) return make(p.y, p.m, p.d);
+  if (box === 'reply' && start) return nearest(p, start, -1);
+  // A camp that began in the last few weeks can still be written down.
+  return nearest(p, box === 'end' && start ? start : box === 'reply' ? today : isoOf(Date.parse(today) - 30 * DAY), 1);
+}
+/** Both days of a camp typed together: "10 to 19 jan", "28 dec - 6 jan", "10/1 to 19/1/2027". Returns [first, last] or null. */
+export function readCampDays(text, today) {
+  const s = clean(text);
+  const halves = / to /.test(s) ? s.split(' to ') : s.split(/ *- */);
+  if (halves.length !== 2) return null;
+  const [a, b] = halves.map(parts);
+  if (!a || !b) return null;
+  a.m ||= b.m; b.m ||= a.m;
+  if (!a.m) return null;
+  const last = b.y && make(b.y, b.m, b.d);
+  const first = a.y ? make(a.y, a.m, a.d) : last ? nearest(a, last, -1) : readCampDay('start', `${a.d}/${a.m}`, today);
+  const end = b.y ? last : first && nearest(b, first, 1);
+  // More than two months is a slip, such as "19 to 10 jan".
+  return first && end && end >= first && Date.parse(end) - Date.parse(first) <= 62 * DAY ? [first, end] : null;
+}
+
 const TIMES = { 2: '14:00', 4: '16:00' };
 /**
  * Parade dates for one semester, like "8 aug, 12 aug 2-6, 15 to 20 aug, 22".

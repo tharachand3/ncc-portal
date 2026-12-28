@@ -11,6 +11,8 @@ import { achievements } from '../past.js';
 import { dayPanel, todaysItems, markButton, statusTag } from './home.js';
 import { records, keyFigures, pointsTable, history, historyTable, detailsList } from './cadets.js';
 import { monthView } from './schedule.js';
+import { calendarPage } from './calendar.js';
+import { homeCalendar, linksFor } from '../calendar.js';
 import { PIN_TEXT } from './camps.js';
 import { uploadPhotos, sniff, store, removeFiles, filePath, cleanName } from '../files.js';
 
@@ -25,6 +27,7 @@ const myCamps = (c) => all(`SELECT k.*, t.name type_name, t.points, p.pin, p.pin
   JOIN camp_types t ON t.id = k.type_id LEFT JOIN camp_replies p ON p.camp_id = k.id AND p.cadet_id = ?
   WHERE k.status <> 'completed' AND k.end >= ? AND (p.cadet_id IS NOT NULL OR (? <= 3 AND (k.batches = '' OR instr(',' || k.batches || ',', ',' || CAST(? AS INTEGER) || ',') > 0)))
   ORDER BY (p.pin IS NULL), k.reply_by`, c.id, today(), trainingYear(c.batch), c.batch);
+const links = linksFor('/me/schedule', (k) => (k.id && k.end >= today() ? `/me/camps#camp${k.id}` : '/me/camps'));
 const canAnswer = (k) => k.status === 'open' && k.reply_by >= today() && k.selection !== 'selected';
 
 function campCard(k) {
@@ -56,6 +59,7 @@ r.get('/', (req, res) => {
   res.send(page(req, {
     title: c.name,
     body: html`<p class="lead">${c.rank}, ${c.division}, batch ${c.batch}</p>${dayPanel({ items, next: next.find((a) => !a.cancelled), actions })}${urgent.map(campCard)}
+    ${homeCalendar('/me/schedule', links, c)}
     ${keyFigures(c)}<section class="mine"><div><h2>Camps attended</h2>${ribbons(recs)}${c.noCamp && html`<p>${tag('You have not been to a camp yet', 'warn')}</p>`}</div></section>
     <div class="cols"><section><h2>Coming up</h2>${next.length ? html`${agenda(next)}` : empty('Nothing in the next two weeks.')}</section>
     <section><h2>Announcements</h2>${news.length ? html`<ul class="lines">${news.map((a) => html`<li><div><strong>${a.title}</strong><span>${fDate(a.created_at)}</span><p class="pre">${a.body}</p></div></li>`)}</ul>` : empty('No announcements yet.')}</section></div>`,
@@ -63,8 +67,9 @@ r.get('/', (req, res) => {
 });
 r.get('/schedule', (req, res) => res.send(page(req, {
   title: 'Schedule',
-  body: monthView(req, (f, t) => myItems(req.me.id, f, t).map((a) => ({ ...a, actions: '' })), '/me/schedule', (a) => `#a${a.id}`),
+  body: monthView(req, (f, t) => myItems(req.me.id, f, t).map((a) => ({ ...a, actions: '' })), '/me/schedule', (a) => `#a${a.id}`, links, req.me),
 })));
+r.get('/schedule/calendar', (req, res) => calendarPage(req, res, { base: '/me/schedule', to: links, cadet: req.me }));
 r.get('/attendance', (req, res) => {
   const c = req.me;
   res.send(page(req, {

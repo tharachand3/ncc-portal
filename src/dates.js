@@ -7,6 +7,8 @@ export function isDate(s) {
   const d = new Date(s + 'T00:00:00Z');
   return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === s;
 }
+/** A month in the address, like 2026-12. Years outside 2000 to 2099 are not real here, and day sums go wrong at the ends of the calendar. */
+export const isMonth = (s) => /^20\d\d-(0[1-9]|1[0-2])$/.test(s || '');
 export const isTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s || '');
 
 export function addDays(iso, n) {

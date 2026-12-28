@@ -122,6 +122,8 @@ details { margin: .9rem 0; } summary { cursor: pointer; font-weight: 600; color:
 .datebox { position: relative; display: flex; gap: .4rem; }
 .datebox input[type=date] { position: absolute; right: 0; bottom: 0; width: 6rem; opacity: 0; pointer-events: none; }
 .datebox input[type=text] { flex: 1 1 8rem; min-width: 8.5rem; } .datebox .btn { font-size: .9rem; padding: .45rem .65rem; }
+.passbox { position: relative; display: block; } .passbox input { padding-right: 4.4rem !important; } .passbox input::-ms-reveal { display: none; }
+.passbox button { position: absolute; right: 3px; top: 3px; bottom: 3px; min-width: 3.9rem; font: inherit; font-size: .92rem; font-weight: 650; color: var(--link); background: none; border: 0; border-radius: 9px; cursor: pointer; } .passbox button:hover { background: var(--tint); }
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; margin: 1rem 0 .9rem; padding: 3px; background: rgb(0 0 0 / .055); border-radius: 999px; }
 .tabs a { padding: .45rem 1rem; min-height: 38px; display: inline-flex; align-items: center; border-radius: 999px; text-decoration: none; font-weight: 550; color: #424245; transition: background .2s var(--ease); } .tabs a:hover { background: rgb(255 255 255 / .6); }
 .tabs a[aria-current] { background: #fff; color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
@@ -138,7 +140,7 @@ fieldset:has(.spans [value=date]:not(:checked)) > .field { display: none; }
 .day span { font-size: 1.25rem; font-weight: 650; } .day i { font-style: normal; font-size: .84rem; color: var(--soft); }
 .day.is-today { background: var(--red); color: #fff; } .day.is-today b, .day.is-today i { color: rgb(255 255 255 / .85); }
 /* The words stay in plain ink; only the stripes and a pale background carry the colour, so times never outshine the rest */
-.one { --tone: #3d5486; --pale: #e4e8f0; } .two { --tone: #97443f; --pale: #f1e4e1; } .ev { --tone: #7a642f; --pale: #eee9db; }
+.one { --tone: #3d5486; --pale: #e4e8f0; } .two { --tone: #97443f; --pale: #f1e4e1; } .ev { --tone: #7a642f; --pale: #eee9db; } .cp { --tone: #2f6b4f; --pale: #dcebe2; }
 .stripes { width: .9rem; vertical-align: middle; fill: none; stroke: var(--tone, currentColor); stroke-width: 2.4; flex: none; }
 .slot { flex: none; display: grid; align-content: center; width: 7.6rem; line-height: 1.3; }
 .slot strong { font-size: 1.05rem; font-weight: 700; } .slot > span { display: flex; align-items: center; gap: .35rem; font-size: .9rem; color: var(--soft); }
@@ -198,17 +200,20 @@ th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(-
 .scroll thead th { font-size: .84rem; font-weight: 600; color: var(--soft); vertical-align: bottom; background: #fafafc; border-bottom: 1px solid var(--line); }
 tbody tr:hover > * { background: #f7f7f9; } tbody tr:last-child > * { border-bottom: 0; } tfoot th, tfoot td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 700; font-size: 1.1rem; }
 tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decoration: none; } td a:hover, tbody th a:hover { text-decoration: underline; } .n { text-align: right; } td.low { color: var(--red); font-weight: 700; }
+.group th > span { position: sticky; left: .8rem; }
 .group th, tbody tr.group:hover th { background: #f2f2f4; color: var(--ink); font-weight: 650; font-size: .92rem; }
 .stackable tr:hover > *, .grid tr:hover > * { background: none; }
 .sheet th, .sheet td { border-right: 1px solid var(--line-soft); padding: .4rem .5rem; } .sheet thead th { font-size: .82rem; min-width: 3.6rem; } .sheet select { width: 6.5rem; }
 @media screen {
   .sheet td:nth-child(4) { white-space: nowrap; font-weight: 650; }
   .sheet th:last-child, .sheet td:last-child { position: sticky; right: 0; min-width: 7.75rem; width: 7.75rem; background: #fafafc; border-left: 1px solid var(--line); box-shadow: 3px 0 0 #fafafc; }
-  .sheet th:nth-last-child(2), .sheet td:nth-last-child(2) { position: sticky; right: 7.55rem; background: #fafafc; font-weight: 700; font-size: 1.05rem; box-shadow: -8px 0 10px -8px rgb(0 0 0 / .18); }
+  .sheet.look th:last-child, .sheet.look td:last-child { min-width: 5rem; width: 5rem; font-weight: 700; font-size: 1.05rem; box-shadow: -8px 0 10px -8px rgb(0 0 0 / .18); }
+  .sheet:not(.look) th:nth-last-child(2), .sheet:not(.look) td:nth-last-child(2) { position: sticky; right: 7.55rem; background: #fafafc; font-weight: 700; font-size: 1.05rem; box-shadow: -8px 0 10px -8px rgb(0 0 0 / .18); }
 }
 .register td, .register thead th { text-align: center; padding: .4rem .5rem; border-right: 1px solid var(--line-soft); } .register tbody tr:not(.group) th { position: sticky; left: 0; background: #fff; white-space: nowrap; } .register td { color: #7b867f; }
 .register thead a { display: grid; line-height: 1.15; color: var(--ink); text-decoration: none; } .register thead a b { font-size: 1.1rem; font-weight: 700; } .register thead small { font-size: .82rem; } .register .bar { display: grid; place-items: center; height: 1.1rem; margin-top: .15rem; color: var(--soft); font-size: .8rem; font-weight: 500; } .register .bar .stripes { width: .75rem; }
 .register td.n { color: var(--soft); white-space: nowrap; } .register td.n strong { color: var(--ink); font-weight: 700; font-size: 1.05rem; }
+.ahead td .tag { white-space: nowrap; } .ahead td.name small { font-weight: 400; } .ahead thead .n { min-width: 5.2rem; }
 .namepc { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } .namepc strong { font-weight: 700; } .namepc .low { color: var(--red); }
 @media screen and (min-width: 48rem) { .register tr:not(.group) > :last-child { position: sticky; right: 0; background: #fff; border-left: 1px solid var(--line); } .register thead tr:not(.group) > :last-child { background: #fafafc; } }
 .register thead th:first-child { position: sticky; left: 0; z-index: 1; }
@@ -265,7 +270,7 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 .grid .drop { width: 7.5rem; } .grid .drop .check { padding: 0 .6rem; font-size: .92rem; } .grid tr:has(.drop :checked) td:nth-child(2) input { text-decoration: line-through; color: var(--bad); } .grid tr.bad > * { background: var(--bad-bg); }
 
 /* Semester planner */
-.planbar { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-start; margin: 1rem 0 1.4rem; padding: 1.15rem 1.3rem; background: var(--paper); box-shadow: var(--raise); border-radius: var(--cut); } .typed { flex: 1 1 20rem; } .typed label { font-weight: 650; } .typed .row { flex-wrap: nowrap; gap: .5rem; } .problem { color: var(--bad); font-weight: 650; }
+.planbar { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-start; margin: 1rem 0 1.4rem; padding: 1.15rem 1.3rem; background: var(--paper); box-shadow: var(--raise); border-radius: var(--cut); } .typed { flex: 1 1 20rem; } small.problem:empty { display: none; } .typed label { font-weight: 650; } .typed .row { flex-wrap: nowrap; gap: .5rem; } .problem { color: var(--bad); font-weight: 650; }
 .mode { display: flex; gap: 0; padding: 0; box-shadow: none; } .mode legend { font-size: 1rem; font-weight: 650; margin-bottom: .3rem; float: none; } .mode label { position: relative; } .mode input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; cursor: pointer; }
 .mode span { display: block; padding: .5rem 1.15rem; min-height: 42px; border: 0; background: #ececef; color: #424245; font-weight: 600; transition: background .2s var(--ease); } .mode label:first-of-type span { border-radius: 999px 0 0 999px; } .mode label:last-of-type span { border-radius: 0 999px 999px 0; }
 .mode :checked + span { background: #3d5486; color: #fff; border-radius: 999px; box-shadow: 0 0 0 3px #ececef; } .mode label:last-of-type :checked + span { background: #97443f; } .mode :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -275,6 +280,17 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
 .days7 i { display: block; font-style: normal; font-size: .84rem; font-weight: 650; min-height: 1em; } .days7 button:hover { border-color: var(--ink); background: var(--tint); } .days7 .now { border: 2px solid var(--red); }
 .days7 .on, .days7 .on:hover { background: #3d5486; border-color: #3d5486; color: #fff; } .days7 .on.long, .days7 .on.long:hover { background: #97443f; border-color: #97443f; }
 .days7 .has { border-color: transparent; background: var(--pale); } .days7 .has i { font-weight: 600; color: var(--tone); }
+/* The calendar of parades, events and camps, on Home and in Schedule: the same small months as in the planner */
+.days7 > span { font-weight: 600; line-height: 1.15; min-height: 46px; padding: .3rem 0 0; text-align: center; border: 1px solid transparent; border-radius: 10px; color: var(--soft); }
+.month h3 a { color: inherit; text-decoration: none; } .month h3 a:hover { text-decoration: underline; } .month h3 span { color: var(--soft); font-weight: 600; }
+.month .has { position: relative; color: var(--ink); background: var(--pale); } .month .has i { color: var(--tone); font-weight: 650; font-size: .8rem; } .month a.has:hover { box-shadow: inset 0 0 0 1px var(--tone); }
+.month .has.away:not(.cp) { box-shadow: inset 0 -5px 0 #2f6b4f; } .month .has em { position: absolute; top: 1px; right: 3px; font-style: normal; font-size: .72rem; font-weight: 700; color: var(--tone); }
+.month .now { border: 2px solid var(--red) !important; } .month .notes { list-style: none; margin: .8rem 0 0; padding: .55rem 0 0; border-top: 1px solid var(--line-soft); display: grid; gap: .3rem; }
+.notes li { padding-left: .8rem; border-left: 4px solid var(--tone); line-height: 1.35; overflow-wrap: anywhere; } .notes b { font-weight: 700; } .notes a { color: var(--ink); } .notes strong { font-weight: 500; } .notes small { display: inline; }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: .8rem 0; font-size: .88rem; color: var(--soft); } .legend span { display: inline-flex; align-items: center; gap: .4rem; } .legend span::before { content: ''; width: 1rem; height: 1rem; border-radius: 5px; background: var(--pale); box-shadow: inset 0 0 0 1px var(--tone); }
+.rowhead { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; justify-content: space-between; margin: 2.4rem 0 .8rem; } .rowhead h2 { margin: 0; } .homecal .minis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.agenda > li { scroll-margin-top: 5rem; } .cal em.cp { display: block; margin-top: .2rem; padding: .18rem .45rem; font-style: normal; font-size: .88rem; line-height: 1.3; background: var(--pale); border-radius: var(--cut); overflow-wrap: anywhere; } .cal a.cp span { color: var(--ink); }
+.small-only .month { margin-bottom: .6rem; }
 .s1 { grid-column-start: 2; } .s2 { grid-column-start: 3; } .s3 { grid-column-start: 4; } .s4 { grid-column-start: 5; } .s5 { grid-column-start: 6; } .s6 { grid-column-start: 7; }
 
 @media (max-width: 47.99rem) {
@@ -289,6 +305,9 @@ tbody th { font-weight: 550; } td a, tbody th a { font-weight: 600; text-decorat
   /* Wide tables move sideways under the name, so it is always clear whose row it is */
   .scroll table:not(.sheet) .name { position: sticky; left: 0; z-index: 1; min-width: 8rem; background: #fff; box-shadow: 8px 0 10px -8px rgb(0 0 0 / .16); } .scroll thead .name { background: #fafafc !important; }
   .scroll table:not(.sheet, .grid, .register) :is(th, td) { padding-left: .55rem; padding-right: .55rem; }
+  /* Register: the name wraps in a narrow column with the % under it, so most of the screen is for the marks */
+  .register { width: auto; } .register tr:not(.group) > th:first-child { padding: .4rem .5rem; box-shadow: 8px 0 10px -8px rgb(0 0 0 / .16); }
+  .register .namepc { display: grid; gap: 0; width: 6.6rem; white-space: normal; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.2; text-align: left; } .register td { min-width: 2.6rem; }
   /* Ranks: number, name, points and the new rank fit side by side, so a rank is never given without seeing the name */
   .sheet, .sheet tbody { display: block; } .sheet thead, .sheet td { display: none; }
   .sheet tr { display: grid; grid-template-columns: 1.35rem minmax(0, 1fr) auto auto; gap: 0 .5rem; align-items: center; padding: .55rem .6rem .55rem .4rem; border-bottom: 1px solid var(--line-soft); }
