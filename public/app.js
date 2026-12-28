@@ -14,6 +14,27 @@ on('[data-print]', 'click', () => window.print());
 on('form[data-confirm]', 'submit', (f, e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
 on('form[data-autosubmit] select', 'change', (s) => s.form.requestSubmit());
 
+// A Show button in every password box, so a slip while typing can be seen.
+$$('input[type=password]').forEach((box) => {
+  const wrap = Object.assign(document.createElement('span'), { className: 'passbox' });
+  const button = Object.assign(document.createElement('button'), { type: 'button' });
+  const label = box.closest('label')?.querySelector('span')?.textContent;
+  if (label) box.setAttribute('aria-label', label); // so the button's word is not read as part of the name of the box
+  Object.assign(box, { autocapitalize: 'none', spellcheck: false });
+  box.setAttribute('autocorrect', 'off');
+  box.replaceWith(wrap);
+  wrap.append(box, button);
+  const show = (yes) => {
+    box.type = yes ? 'text' : 'password';
+    button.textContent = yes ? 'Hide' : 'Show';
+    button.setAttribute('aria-label', `${yes ? 'Hide' : 'Show'} ${(label || 'password').toLowerCase()}`);
+  };
+  show(false);
+  button.addEventListener('click', () => { show(box.type === 'password'); box.focus(); });
+  // Hidden again before it is sent, so the browser treats it as a password and does not remember it as ordinary text.
+  box.form.addEventListener('submit', () => show(false));
+});
+
 // Tick many rows, then fill the same choice into all of them.
 $$('[data-quick]').forEach((bar) => {
   const form = bar.closest('form');

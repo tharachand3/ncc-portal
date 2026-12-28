@@ -122,6 +122,8 @@ details { margin: .9rem 0; } summary { cursor: pointer; font-weight: 600; color:
 .datebox { position: relative; display: flex; gap: .4rem; }
 .datebox input[type=date] { position: absolute; right: 0; bottom: 0; width: 6rem; opacity: 0; pointer-events: none; }
 .datebox input[type=text] { flex: 1 1 8rem; min-width: 8.5rem; } .datebox .btn { font-size: .9rem; padding: .45rem .65rem; }
+.passbox { position: relative; display: block; } .passbox input { padding-right: 4.4rem !important; } .passbox input::-ms-reveal { display: none; }
+.passbox button { position: absolute; right: 3px; top: 3px; bottom: 3px; min-width: 3.9rem; font: inherit; font-size: .92rem; font-weight: 650; color: var(--link); background: none; border: 0; border-radius: 9px; cursor: pointer; } .passbox button:hover { background: var(--tint); }
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; margin: 1rem 0 .9rem; padding: 3px; background: rgb(0 0 0 / .055); border-radius: 999px; }
 .tabs a { padding: .45rem 1rem; min-height: 38px; display: inline-flex; align-items: center; border-radius: 999px; text-decoration: none; font-weight: 550; color: #424245; transition: background .2s var(--ease); } .tabs a:hover { background: rgb(255 255 255 / .6); }
 .tabs a[aria-current] { background: #fff; color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
