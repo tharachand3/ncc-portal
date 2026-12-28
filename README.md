@@ -36,7 +36,12 @@ Then log in and:
 1. **Cadets, Add or edit names**: type or paste names. New cadets do not need a regimental number yet;
    they log in with a temporary ID like `NCC2026-014`, which keeps working after the number is added.
 2. **Schedule, Plan parades**: type dates like `8 aug, 12 aug 2-6, 15 to 20 aug`, or tap days.
-3. **Helpers**: let a senior cadet do some entry work until a date you choose.
+3. **Schedule, Full calendar**: parades, events and camps month by month, for the ANO and for each cadet. Home shows this month and the next.
+   Download it as a PDF laid out like the college calendar, or as Excel.
+4. **Camps, Announce a camp**: type `8 to 17 aug` in the first box and both dates are filled. For a camp not in the list, choose **Type a new name** there itself.
+5. **Attendance register** and **Points and ranks**: one batch, or all current batches together, SD, SW or both, on the screen and in Excel.
+   **See ahead** in the register shows each cadet's percentage before the parades are held, and how many each one must attend. It never saves a mark.
+6. **Helpers**: let a senior cadet do some entry work until a date you choose.
 
 When a batch finishes its three years, open **Previous cadets, Complete a batch**. Nothing is deleted: they stop being
 current, cannot log in, and keep every record. **Add old batches** brings in cadets from before the portal: only the batch year
@@ -80,5 +85,5 @@ week: Settings, **Backups**. The same page puts a copy back, also on a brand new
 ## Code
 - `src/rules.js`: points, training years and camps attended. Start here.
 - `src/db.js`: tables. `src/backups.js`: copies and going back to one. `src/routes/`: pages. `public/`: styles and small conveniences.
-- `public/typed-dates.js`: reads typed dates.
+- `public/typed-dates.js`: reads typed dates. `src/calendar.js`: the calendar. `src/forecast.js`: attendance ahead. `src/pdf.js`: writes a table as a PDF.
 - `npm test` runs the tests. `docs/design.md` explains the decisions.
