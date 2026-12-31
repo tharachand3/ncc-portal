@@ -34,3 +34,12 @@ addEventListener('submit', async (e) => {
   form.requestSubmit(submitter); // now as if it was pressed in a browser, with its question and its checks
   sure = null;
 }, true);
+
+// Without internet a link would only take away the page that can still be read.
+addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href]');
+  if (!a || navigator.onLine || a.getAttribute('href').startsWith('#')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  look();
+}, true);
