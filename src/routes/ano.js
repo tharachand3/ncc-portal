@@ -21,6 +21,7 @@ import ranks from './ranks.js';
 import forecast from './forecast.js';
 import setup from './settings.js';
 import backups, { daysSinceDownload } from './backups.js';
+import { shown } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -75,7 +76,7 @@ r.get('/', (req, res) => {
   // Rain, a holiday, a changed hour: today's parade can be put right from here.
   const actions = (a) => html`${a.marked > 0 && html`<span class="came"><strong>${a.came}</strong> of ${a.marked} came</span>`}${!a.cancelled && markButton(a)}
     ${!a.cancelled && html`<a class="btn quiet" href="/ano/schedule/${a.id}/edit">Change time or place</a>`}
-    ${!a.marked_at && html`<form method="post" action="/ano/schedule/${a.id}/cancel" ${!a.cancelled && raw('data-confirm="Cancel this for today? Cadets will see it as cancelled. You can put it back."')}><input type="hidden" name="home" value="1"><button class="btn quiet">${a.cancelled ? 'Put it back' : 'Cancel it'}</button></form>`}`;
+    ${!a.marked_at && html`<form method="post" action="/ano/schedule/${a.id}/cancel" ${!a.cancelled && raw('data-confirm="Cancel this for today? Cadets will see it as cancelled. You can put it back."')}><input type="hidden" name="home" value="1"><input type="hidden" name="to" value="${a.cancelled ? 0 : 1}"><button class="btn quiet">${a.cancelled ? 'Put it back' : 'Cancel it'}</button></form>`}`;
   res.send(page(req, {
     title: 'Home', actions: html`<a class="btn" href="/ano/schedule/new?kind=event">Add event or duty</a><a class="btn" href="/ano/announcements/new">Write announcement</a><a class="btn" href="/ano/schedule/plan">Plan parades</a>`,
     body: html`${!cadets.length && html`<h2>Start here</h2><ol class="steps"><li><a href="/ano/cadets/sheet">Add the names</a> of your cadets. A number is not needed yet.</li><li><a href="/ano/schedule/plan">Plan the parades</a> for this semester.</li><li>On a parade day, open this page and take attendance.</li></ol>`}
@@ -91,6 +92,7 @@ r.get('/', (req, res) => {
       ${low.length > 8 && html`<p><a href="/ano/cadets?show=low">See all ${low.length}</a></p>`}` : empty('No one is below the limit.')}</section></div>`,
   }));
 });
+r.get('/shown/:id', shown);
 r.use('/cadets', cadets);
 r.use('/previous', previous);
 r.use('/handover', handover);

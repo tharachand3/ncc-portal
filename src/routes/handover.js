@@ -5,6 +5,7 @@ import { html } from '../html.js';
 import { page, field, Oops } from '../layout.js';
 import { str } from '../forms.js';
 import { checkPassword, hashPassword, tempPassword, limiter, readUsername, usernameProblem } from '../auth.js';
+import { once, showOnce } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -17,7 +18,7 @@ r.get('/', (req, res) => {
     body: html`<p class="lead">Use this when another officer takes charge. Every cadet, old batch, document and rank list stays exactly as it is.</p>
     <ol class="steps"><li>Make a login for the new ANO here and give them the temporary password.</li><li>They log in and choose their own password.</li><li>At that moment your login closes. Until then you can keep working or cancel.</li></ol>
     ${w && html`<div class="tip"><span>Waiting for <strong>${w.username}</strong> to log in for the first time.</span><form method="post" action="/ano/handover/cancel"><button class="btn small">Cancel the handover</button></form></div>`}
-    <form method="post" class="stack narrow" autocomplete="off">
+    <form method="post" class="stack narrow" autocomplete="off">${once()}
     ${field('Username for the new ANO', html`<input name="username" required minlength="3" maxlength="30" autocapitalize="none" autocomplete="off">`, 'Letters and numbers, for example ano2027.')}
     ${field('Your own password', html`<input name="password" type="password" required autocomplete="current-password">`, 'To confirm that it is you.')}
     <div class="actions"><button class="btn primary">Make the new login</button><a class="btn" href="/ano/settings">Go back</a></div></form>`,
@@ -38,7 +39,7 @@ r.post('/', async (req, res) => {
     if (problem) throw new Oops(problem);
     run("INSERT INTO users (username, password_hash, role, replaces) VALUES (?,?,'ano',1)", name, hash);
   });
-  res.send(page(req, {
+  showOnce(req, res, page(req, {
     title: 'Login for the new ANO', at: '/ano/settings',
     actions: html`<button type="button" class="btn primary js" data-print>Print</button>`,
     body: html`<p class="error">Copy this now. The password is not shown again. Give it only to the new ANO.</p>
