@@ -10,7 +10,7 @@ import { all, get } from './db.js';
 // The file's time was used before, but hosts such as Vercel give every file the same time, so old styles stayed cached.
 // The fingerprint is worked out again only when the file's time changes, so editing a file locally still shows at once.
 const stamps = new Map();
-const stamp = (...names) => {
+export const stamp = (...names) => {
   const files = names.map((f) => new URL(`../public/${f}`, import.meta.url));
   const time = files.map((f) => statSync(f).mtimeMs).join();
   const seen = stamps.get(names[0]);
@@ -46,7 +46,9 @@ export function page(req, { title, body, actions, at }) {
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | NCC Portal, SASTRA SRC</title>
+<meta name="theme-color" content="#f5f5f7">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icon-iphone-180.png">
 <link rel="stylesheet" href="/static/style.css?v=${stamp('style.css')}"><script src="/static/app.js?v=${stamp('app.js', 'typed-dates.js')}" type="module"></script></head>
 <body class="${u ? 'app' : 'plain'}">
 <a class="skip" href="#main">Skip to content</a>

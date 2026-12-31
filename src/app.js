@@ -9,6 +9,7 @@ import { page, Oops } from './layout.js';
 import { html } from './html.js';
 import account from './routes/account.js';
 import setup from './routes/setup.js';
+import phone from './routes/phone.js';
 import ano from './routes/ano.js';
 import cadet from './routes/cadet.js';
 import { dailyCopy } from './routes/backups.js';
@@ -39,6 +40,8 @@ app.get('/health', (_req, res) => {
 app.use('/static', express.static(path.join(root, 'public'), { maxAge: '1h' }));
 app.use('/static/font', express.static(
   path.join(root, 'node_modules/@fontsource-variable/archivo/files'), { maxAge: '30d' }));
+
+app.use(phone);
 
 // Reject form posts that come from another website.
 app.use((req, res, next) => {
