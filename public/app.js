@@ -74,7 +74,15 @@ on('[data-addrow]', 'click', (b) => {
 
 // Warn before leaving a page with unsaved marks, names or dates.
 let dirty = false;
-document.addEventListener('submit', (e) => { if (!e.defaultPrevented) dirty = false; });
+// On a slow network a button is easily pressed twice. The second press within a few seconds is ignored.
+const sentAt = new WeakMap();
+document.addEventListener('submit', (e) => {
+  if (e.defaultPrevented) return;
+  if (e.target.method === 'post' && Date.now() - (sentAt.get(e.target) || 0) < 8000) { e.preventDefault(); return; }
+  sentAt.set(e.target, Date.now());
+  dirty = false;
+});
+addEventListener('pageshow', () => $$('form').forEach((f) => sentAt.delete(f))); // came back to correct something
 addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
 const has = (el, q) => (el.dataset.name || el.textContent).toLowerCase().includes(q);
@@ -156,8 +164,9 @@ if (marks) {
     paint(td, order[(order.indexOf(td.textContent) + 1) % 3]);
     tally();
   });
+  marks.addEventListener('submit', () => { $$('[data-sent]', marks).forEach((i) => i.remove()); }); // from an earlier press
   marks.addEventListener('submit', () => $$('.changed', marks).forEach((td) => {
-    const i = document.createElement('input'); i.type = 'hidden'; i.name = td.dataset.mark; i.value = td.textContent; marks.append(i);
+    const i = document.createElement('input'); i.type = 'hidden'; i.dataset.sent = ''; i.name = td.dataset.mark; i.value = td.textContent; marks.append(i);
   }));
 }
 
