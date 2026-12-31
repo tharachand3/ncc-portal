@@ -15,6 +15,8 @@ const KEEP = { daily: 14, update: 5, restore: 3, download: 2, asked: 5 };
 const NAME = /^(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z)-(daily|update|restore|download|asked)$/;
 const FILE = /^[0-9a-f-]{36}$/;
 
+/** Copies that someone is downloading now. They are not cleared away until that is finished. */
+export const inUse = new Set();
 const share = (from, to) => { try { fs.linkSync(from, to); } catch { fs.copyFileSync(from, to); } };
 const timeOf = (stamp) => new Date(stamp.replace(/T(\d\d)-(\d\d)-(\d\d)-/, 'T$1:$2:$3.'));
 
@@ -36,7 +38,7 @@ export function snapshot(conn, kind) {
   conn.prepare('VACUUM INTO ?').run(path.join(part, 'ncc.db'));
   for (const f of fs.readdirSync(FILES_DIR)) share(path.join(FILES_DIR, f), path.join(part, 'files', f));
   fs.renameSync(part, path.join(BACKUPS_DIR, id)); // it gets its name only when it is complete
-  for (const old of list().filter((b) => b.kind === kind).slice(KEEP[kind])) fs.rmSync(folder(old), { recursive: true });
+  for (const old of list().filter((b) => b.kind === kind).slice(KEEP[kind]).filter((b) => !inUse.has(b.id))) fs.rmSync(folder(old), { recursive: true });
   return find(id);
 }
 

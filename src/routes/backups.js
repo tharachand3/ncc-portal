@@ -12,7 +12,7 @@ import { checkPassword, limiter } from '../auth.js';
 import { today, fDate, fTime, daysInclusive } from '../dates.js';
 import { TIME_ZONE, DATA_DIR, DEMO } from '../config.js';
 import { uploadBackup, room } from '../files.js';
-import { list, find, folder, problemWith, stage } from '../backups.js';
+import { list, find, folder, problemWith, stage, inUse } from '../backups.js';
 
 const r = Router();
 export default r;
@@ -73,7 +73,11 @@ async function send(res, b) {
   for (const f of fs.readdirSync(path.join(dir, 'files'))) add(`files/${f}`, path.join(dir, 'files', f));
   res.attachment(`ncc-portal-backup-${day.format(b.at)}.zip`).type('zip');
   zip.generateNodeStream({ streamFiles: true, compression: 'STORE' }).on('error', (e) => { console.error(e); res.destroy(); }).pipe(res);
-  res.on('finish', () => setMeta('downloaded_on', today()));
+  inUse.add(b.id);
+  res.on('close', () => inUse.delete(b.id));
+  // What counts is the day the copy was made. An old copy downloaded today does not save this week's records.
+  const made = day.format(b.at);
+  res.on('finish', () => { if (!(getMeta('downloaded_on') >= made)) setMeta('downloaded_on', made); });
 }
 r.get('/download', (_req, res) => send(res, backup('download')));
 r.get('/:id/download', (req, res) => send(res, pick(req)));
@@ -93,7 +97,10 @@ function goBack(req, res, dir) {
   if (problem) throw new Oops(`${problem} Nothing was changed.`);
   backup('restore');
   stage(dir);
-  res.on('finish', () => setTimeout(() => restart.now(), 200));
+  // The copy is ready, so the portal has to start again now, also when the phone has lost the network and never gets this
+  // page. Left waiting, the copy would be put in place at some later start and take away everything entered until then.
+  const late = setTimeout(() => restart.now(), 3000);
+  res.on('finish', () => { clearTimeout(late); setTimeout(() => restart.now(), 200); });
   res.set('Connection', 'close').send(page({ ...req, user: null, originalUrl: req.originalUrl }, {
     title: 'Putting the copy back',
     body: html`<p class="lead">The portal is starting again with the records of that day. This takes about a minute.</p><p>Then everyone logs in again, with the username and password they had on that day.</p><p><a class="btn primary" href="/login">Go to login</a></p>`,

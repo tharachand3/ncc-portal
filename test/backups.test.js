@@ -8,6 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import JSZip from 'jszip';
 import { db, cadet, visitor, stop, PW } from './helper.js';
 import { list, folder, problemWith } from '../src/backups.js';
+import http from 'node:http';
 import { restart } from '../src/routes/backups.js';
 
 const started = new Set();
