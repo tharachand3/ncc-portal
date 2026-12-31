@@ -5,6 +5,7 @@ import { page, field, input, select, check, tag, empty, dayBlock, campWhen, plur
 import { str, need, int, date, ids, readBatches } from '../forms.js';
 import { pointsFor, batches, num } from '../rules.js';
 import { today, addDays, fDate, daysInclusive } from '../dates.js';
+import { once, opened, untouched } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -41,9 +42,12 @@ r.get('/', (req, res) => {
   }));
 });
 
+const EDIT = ['name', 'type_id', 'place', 'start', 'end', 'reply_by', 'seats_sd', 'seats_sw', 'details'];
+/** What the boxes of the Edit page hold. */
+const boxes = (k) => ({ ...Object.fromEntries(EDIT.map((x) => [x, k[x]])), batches: k.batches.split(',').filter(Boolean) });
 const campForm = (k, button, back) => {
   const mine = (k.batches || '').split(',');
-  return html`<form method="post" class="stack">${field('Camp name', input('name', k.name, 'required maxlength="100"'))}
+  return html`<form method="post" class="stack">${k.id ? opened(boxes(k)) : once()}${field('Camp name', input('name', k.name, 'required maxlength="100"'))}
   <div class="row">${field('Type', select('type_id', [...campChoices(k.type_id).map((t) => [t.id, `${t.name} (${t.points} points)`]), ['new', '+ Type a new name']], k.type_id))}${field('Place', input('place', k.place, 'maxlength="100"'))}</div>
   <div class="row" data-newtype>${field('Name of the new type', input('type_name', '', 'maxlength="80" autocomplete="off"'), 'For example, Army attachment camp. It stays in the list for next time.')}${field('Points for it', input('type_points', '', 'type="number" min="0" max="200" inputmode="numeric"'), 'What each cadet gets for attending.')}</div>
   <div class="row">${field('First day', input('start', k.start, 'type="date" required data-camp="start"'), 'Type 8 aug, or both days: 8 to 17 aug.')}${field('Last day', input('end', k.end, 'type="date" required data-camp="end"'))}${field('Reply by', input('reply_by', k.reply_by, 'type="date" required data-camp="reply"'))}</div>
@@ -85,7 +89,7 @@ r.get('/:id/edit', (req, res) => { const k = find(req); open(k); res.send(page(r
 r.post('/:id/edit', (req, res) => {
   const k = find(req);
   open(k);
-  const note = saveCamp(req.body, k.type_id, (camp) => run('UPDATE camps SET type_id=?, name=?, place=?, start=?, end=?, reply_by=?, seats_sd=?, seats_sw=?, batches=?, details=? WHERE id=?', ...camp, k.id));
+  const note = saveCamp(untouched(req.body, boxes(k)), k.type_id, (camp) => run('UPDATE camps SET type_id=?, name=?, place=?, start=?, end=?, reply_by=?, seats_sd=?, seats_sw=?, batches=?, details=? WHERE id=?', ...camp, k.id));
   res.done(`/ano/camps/${k.id}`, `Changes saved.${note}`);
 });
 
@@ -185,6 +189,8 @@ r.post('/:id/complete', (req, res) => {
   canComplete(k);
   const may = new Set(eligible(k).map((c) => c.id));
   const went = ids(req.body.cadets).filter((c) => may.has(c));
+  // A closed camp cannot be opened again, so a slip here would cost everyone their points.
+  if (!went.length) throw new Oops('Tick the cadets who attended. If no one went, cancel the camp instead.');
   tx(() => {
     for (const c of went) run('INSERT INTO camp_records (cadet_id, type_id, camp_id, name, place, start, end) VALUES (?,?,?,?,?,?,?)', c, k.type_id, k.id, k.name, k.place, k.start, k.end);
     run("UPDATE camps SET status = 'completed' WHERE id = ?", k.id);
