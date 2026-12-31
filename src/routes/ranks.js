@@ -8,6 +8,7 @@ import { pointsFor, trainingYear, batches, allBatches, joiningBatch, isPast, onR
 import { today, addDays, fDate, fDay, isDate, dayParts } from '../dates.js';
 import { sendBook } from '../excel.js';
 import { semester } from './plan.js';
+import { opened, untouched } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -68,6 +69,7 @@ const pickDivision = (v) => (['SD', 'SW'].includes(v) ? v : '');
 const DIVISION_NAME = { SD: 'Senior Division (SD)', SW: 'Senior Wing (SW)' };
 const pastDate = (v) => { const d = date(v, 'The statistics date'); if (d > today()) throw new Oops('The statistics date cannot be in the future.'); return d; };
 
+const rankBoxes = (s) => Object.fromEntries(s.rows.map((x) => [`r${x.id}`, x.rank === 'CDT' ? '' : x.rank]));
 r.get('/ranks', async (req, res) => {
   const batch = pickBatch(req.query.batch);
   const division = pickDivision(req.query.division);
@@ -87,8 +89,8 @@ r.get('/ranks', async (req, res) => {
     <p class="print-only"><strong>${COLLEGE}</strong><br>${what}, statistics till ${fDate(asOf)}</p>
     ${look ? html`${s.rows.length ? table(s, null, every) : empty('No cadets here.')}<p class="muted no-print">${what}, ${plural(s.rows.length, 'cadet')}, sorted by points. ${every || !isPast(batch) ? 'To issue ranks, choose one batch with SD and SW.' : ''}</p>`
     : isPast(batch) ? (s.rows.length ? table(s, (x) => html`<strong>${x.rank}</strong>`) : empty('No one completed in this batch.')) : html`<form method="post" action="/ano/ranks" data-confirm="Issue these ranks? Each cadet's rank changes now, and this list is saved as a permanent copy.">
-    <input type="hidden" name="batch" value="${batch}"><input type="hidden" name="as_of" value="${asOf}">
-    ${s.rows.length ? table(s, (x) => select(`r${x.id}`, [['', 'No rank'], ...RANKS], x.rank === 'CDT' ? '' : x.rank, `aria-label="New rank"`)) : empty('No current cadets in this batch.')}
+    <input type="hidden" name="batch" value="${batch}"><input type="hidden" name="as_of" value="${asOf}">${opened(rankBoxes(s))}
+    ${s.rows.length ? table(s, (x) => select(`r${x.id}`, [['', 'No rank'], ...RANKS], rankBoxes(s)[`r${x.id}`], `aria-label="New rank"`)) : empty('No current cadets in this batch.')}
     <p class="muted no-print">Sorted by points as a guide. You decide each rank. "No rank" keeps the cadet as CDT.</p>
     <button class="btn primary no-print">Issue ranks</button></form>`}
     <section class="no-print"><h2>Lists already issued</h2>${issued.length ? html`<ul class="lines">${issued.map((l) => html`<li><div><strong><a href="/ano/ranks/${l.id}">Batch ${l.batch}</a></strong><span>Issued ${fDate(l.issued_on)}, statistics till ${fDate(l.as_of)}</span></div></li>`)}</ul>` : empty('None yet.')}</section>`,
@@ -100,10 +102,11 @@ r.post('/ranks', (req, res) => {
   if (isPast(batch)) throw new Oops('This batch is completed, so ranks can no longer be issued.');
   const s = sheet(batch, asOf);
   if (!s.rows.length) throw new Oops('No current cadets in this batch.');
+  const b = untouched(req.body, rankBoxes(s));
   let id;
   tx(() => {
     for (const x of s.rows) {
-      const v = req.body[`r${x.id}`];
+      const v = b[`r${x.id}`];
       if (v === undefined) throw new Oops('The list of cadets changed while this page was open. Open it again and issue the ranks.');
       x.newRank = oneOf(v, ['', ...RANKS], 'rank');
       run('UPDATE cadets SET rank = ? WHERE id = ?', x.newRank || 'CDT', x.id);

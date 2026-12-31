@@ -10,6 +10,7 @@ import { today, fDate } from '../dates.js';
 import { CERTS, CERT_CHOICES, OUTCOMES, endTraining, bringBack, CAMPS } from '../past.js';
 import oldBatch from './oldbatch.js';
 import { sendBook } from '../excel.js';
+import { opened, untouched } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -111,7 +112,7 @@ r.get('/complete', (req, res) => {
     ${year < 3 && html`<p class="tip"><span>Batch ${batch} is only in <strong>year ${year}</strong>. A batch is usually completed after year 3.</span></p>`}
     ${untaken > 0 && html`<p class="tip"><span><strong>${untaken}</strong> past ${untaken === 1 ? 'parade or event has' : 'parades or events have'} no attendance yet. Take it first, because these cadets will not be on the list afterwards.</span><a class="btn small" href="/ano">See them</a></p>`}
     <form method="post" data-confirm="Complete batch ${batch}? These cadets move to Previous cadets and can no longer log in. Nothing is deleted, and you can undo this.">
-    <input type="hidden" name="batch" value="${batch}">
+    <input type="hidden" name="batch" value="${batch}">${opened(certBoxes(list))}
     <div class="row filters">${field('Completed on', input('on', today(), `type="date" max="${today()}" required`))}</div>
     ${quickSet([certSet, ['o', 'What happened', [...OUTCOMES, ['stay', 'Still a cadet']]]])}
     <div class="scroll"><table><thead><tr>${tickHead}<th class="name">Name</th><th>Rank</th><th class="n">Attendance</th><th class="n">Points</th><th class="n">Camps</th><th>What happened</th><th>Certificate</th></tr></thead><tbody>
@@ -122,11 +123,11 @@ r.get('/complete', (req, res) => {
   }));
 });
 r.post('/complete', (req, res) => {
-  const b = req.body;
-  const batch = Number(b.batch);
+  const batch = Number(req.body.batch);
+  const list = all('SELECT id, certificate FROM cadets WHERE batch = ? AND active = 1', batch);
+  const b = untouched(req.body, certBoxes(list));
   const on = date(b.on, 'Completed on');
   if (on > today()) throw new Oops('The date cannot be in the future.');
-  const list = all('SELECT id FROM cadets WHERE batch = ? AND active = 1', batch);
   if (!list.length) throw new Oops('There are no current cadets in this batch.');
   let n = 0;
   tx(() => {
@@ -142,6 +143,7 @@ r.post('/complete', (req, res) => {
   res.done(`/ano/previous?batch=${batch}`, `Batch ${batch}: ${plural(n, 'cadet')} moved to Previous cadets. All their records are kept.`);
 });
 /** Certificates for a completed batch, when the results come later. */
+const certBoxes = (list) => Object.fromEntries(list.map((c) => [`k${c.id}`, c.certificate]));
 const finished = (batch) => pointsFor({ batch }).filter((c) => !c.active && completed(c));
 r.get('/certificates', (req, res) => {
   const batch = Number(req.query.batch);
@@ -149,7 +151,7 @@ r.get('/certificates', (req, res) => {
   if (!list.length) throw new Oops('No one has completed in that batch.', 404);
   res.send(page(req, {
     title: `Certificates, batch ${batch}`, at: '/ano/previous',
-    body: html`<form method="post"><input type="hidden" name="batch" value="${batch}">${quickSet([certSet])}
+    body: html`<form method="post"><input type="hidden" name="batch" value="${batch}">${opened(certBoxes(list))}${quickSet([certSet])}
     <div class="scroll"><table><thead><tr>${tickHead}<th class="name">Name</th><th>Regimental number</th><th>Rank</th><th>Certificate</th></tr></thead><tbody>
     ${list.map((c) => html`<tr>${tickBox(c)}<td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a> <small class="muted">${c.division}</small></td><td>${c.reg_no}</td><td>${c.rank}</td><td>${select(`k${c.id}`, CERT_CHOICES, c.certificate, 'aria-label="Certificate"')}</td></tr>`)}</tbody></table></div>
     <div class="actions"><button class="btn primary">Save certificates</button><a class="btn" href="/ano/previous?batch=${batch}">Go back</a></div></form>`,
@@ -157,10 +159,12 @@ r.get('/certificates', (req, res) => {
 });
 r.post('/certificates', (req, res) => {
   const batch = Number(req.body.batch);
+  const list = batch ? finished(batch) : [];
+  const b = untouched(req.body, certBoxes(list));
   let n = 0;
   tx(() => {
-    for (const c of batch ? finished(batch) : []) {
-      const v = req.body[`k${c.id}`];
+    for (const c of list) {
+      const v = b[`k${c.id}`];
       if (v === undefined) continue;
       const cert = oneOf(v, ['', ...CERTS], 'certificate') || null;
       if (cert !== c.certificate) { run('UPDATE cadets SET certificate = ? WHERE id = ?', cert, c.id); n++; }

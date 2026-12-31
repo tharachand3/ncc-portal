@@ -3,6 +3,7 @@ import { get, run, tx, settings, campChoices, pointKinds } from '../db.js';
 import { html } from '../html.js';
 import { page, field, input, select, plural, Oops } from '../layout.js';
 import { need, int, arr } from '../forms.js';
+import { opened, untouched } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -24,13 +25,19 @@ const blank = (key, hint) => html`<tr data-blank class="nojs"><td>${nameBox(`${k
 const head = html`<thead><tr><th>Name</th><th>Points</th><th></th></tr></thead>`;
 const more = (text) => html`<button type="button" class="btn small js" data-addrow>${text}</button>`;
 const kinds = () => pointKinds().filter((k) => k.active);
+/** What the boxes of this page hold. */
+const boxes = () => {
+  const s = settings();
+  const list = (key, rows) => rows.flatMap((x) => [[`${key}_name${x.id}`, x.name], [`${key}_points${x.id}`, x.points]]);
+  return Object.fromEntries([...RULES.map(([k]) => [k, s[k]]), ...list('kind', kinds()), ...list('camp', campChoices())]);
+};
 
 r.get('/', (req, res) => {
   const s = settings();
   res.send(page(req, {
     title: 'Settings',
     body: html`<p class="lead">Changes apply to current cadets straight away. Previous cadets and rank lists already issued stay as they were.</p>
-    <form method="post" class="stack"><fieldset><legend>Points for parades and events</legend>
+    <form method="post" class="stack">${opened(boxes())}<fieldset><legend>Points for parades and events</legend>
     <p class="muted">Create your own points for anything new, such as Blood donation. Then choose it when you add an event.</p>
     <table class="stackable pointlist">${head}<tbody>
     <tr><td><strong>Parade</strong><small>For every 2 hours, so 2 to 6 gives it twice</small></td><td>${control('parade_points', s.parade_points)}</td><td></td></tr>
@@ -51,6 +58,7 @@ r.get('/', (req, res) => {
 function saveList(b, key, table, rows, used, notes) {
   const remove = arr(b[`${key}_remove`]);
   for (const x of rows) {
+    if (b[`${key}_name${x.id}`] === undefined) continue; // added by someone else after this page was opened
     if (!remove.includes(String(x.id))) {
       run(`UPDATE ${table} SET name = ?, points = ? WHERE id = ?`, need(b[`${key}_name${x.id}`], 'The name', 80), int(b[`${key}_points${x.id}`], `Points for ${x.name}`, 0, 200), x.id);
     } else if (used(x.id)) {
@@ -73,7 +81,7 @@ function saveList(b, key, table, rows, used, notes) {
   });
 }
 r.post('/', (req, res) => {
-  const b = req.body;
+  const b = untouched(req.body, boxes());
   const notes = [];
   tx(() => {
     for (const [k, t, lo, hi] of RULES) run('UPDATE settings SET value = ? WHERE key = ?', String(int(b[k], t, lo, hi)), k);
