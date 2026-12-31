@@ -189,6 +189,8 @@ r.post('/:id/delete', add, (req, res) => {
 });
 
 const MARKS = [['P', 'Present'], ['A', 'Absent'], ['OD', 'OD']];
+/** The mark a cadet has on the page before anyone touches it. */
+const shownMark = (a, c, away) => c.status || (a.marked_at ? '' : away.has(c.id) ? 'OD' : 'P');
 r.get('/:id/attendance', mark, (req, res) => {
   const a = find(req);
   const future = a.date > today();
@@ -199,7 +201,7 @@ r.get('/:id/attendance', mark, (req, res) => {
     return g.length > 0 && html`<section class="roll" data-roll><div class="rollhead"><h2>${name}</h2><span data-count></span>
     <button type="button" class="btn small js" data-all="P">All present</button><button type="button" class="btn small js" data-all="A">All absent</button></div>
     <ol>${g.map((c) => html`<li data-name="${`${c.name} ${c.reg_no || ''}`.toLowerCase()}"><div><strong>${c.name}</strong><span>${c.rank}, ${c.reg_no || `batch ${c.batch}${c.course ? `, ${c.course}` : ''}`}</span>${away.has(c.id) && html`<span class="away">At ${away.get(c.id)}</span>`}</div>
-    <div class="marks" role="radiogroup" aria-label="${c.name}">${MARKS.map(([v, t]) => html`<label class="m${v}"><input type="radio" name="c${c.id}" value="${v}" ${(c.status || (a.marked_at ? '' : away.has(c.id) ? 'OD' : 'P')) === v && raw('checked')}><span>${t}</span></label>`)}</div></li>`)}</ol></section>`;
+    <div class="marks" role="radiogroup" aria-label="${c.name}">${MARKS.map(([v, t]) => html`<label class="m${v}"><input type="radio" name="c${c.id}" value="${v}" ${shownMark(a, c, away) === v && raw('checked')}><span>${t}</span></label>`)}</div><input type="hidden" name="o${c.id}" value="${c.status || ''}|${shownMark(a, c, away)}"></li>`)}</ol></section>`;
   };
   res.send(page(req, {
     title: a.title === 'Parade' ? 'Attendance' : `Attendance: ${a.title}`,
@@ -218,10 +220,15 @@ r.post('/:id/attendance', mark, (req, res) => {
   const list = audienceCadets(a.id);
   const n = { SD: [0, 0], SW: [0, 0] };
   let saved = 0;
+  let kept = 0;
   tx(() => {
     for (const c of list) {
-      const v = req.body[`c${c.id}`];
+      let v = req.body[`c${c.id}`];
       if (!['P', 'A', 'OD'].includes(v)) continue;
+      // Two people can have this page open, one for SD and one for SW. The page also sends what it showed at the start, so
+      // a mark that nobody touched here does not undo a mark that someone else saved in the meantime.
+      const [before, shown] = String(req.body[`o${c.id}`] ?? '').split('|');
+      if (shown !== undefined && c.status && c.status !== before && v === shown && v !== c.status) { v = c.status; kept++; }
       run('INSERT INTO attendance VALUES (?,?,?) ON CONFLICT DO UPDATE SET status = excluded.status', a.id, c.id, v);
       saved++;
       n[c.division][1]++;
@@ -232,5 +239,5 @@ r.post('/:id/attendance', mark, (req, res) => {
   });
   // Today's attendance is taken from Home, so go back there.
   const home = req.user.role === 'ano' ? '/ano' : '/me';
-  res.done(a.date === today() ? home : month(a), `Attendance saved for ${a.title}, ${fDay(a.date)}. ${Object.entries(n).filter(([, x]) => x[1]).map(([d, x]) => `${d}: ${x[0]} of ${x[1]} present`).join(', ')}.`);
+  res.done(a.date === today() ? home : month(a), `Attendance saved for ${a.title}, ${fDay(a.date)}. ${Object.entries(n).filter(([, x]) => x[1]).map(([d, x]) => `${d}: ${x[0]} of ${x[1]} present`).join(', ')}.${kept ? ` ${plural(kept, 'mark')} saved by someone else while this page was open ${kept === 1 ? 'was' : 'were'} kept.` : ''}`);
 });
