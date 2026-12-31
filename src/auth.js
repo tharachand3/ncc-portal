@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { all, get, run, tx } from './db.js';
 import { DEMO, HTTPS } from './config.js';
 import { today } from './dates.js';
+import { Oops } from './layout.js';
 
 const scrypt = promisify(crypto.scrypt);
 const OPTS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
@@ -91,19 +92,17 @@ export function loadUser(req, _res, next) {
   }
   next();
 }
+/** Someone who only looks is taken to the right page. Someone who pressed Save must hear that it was not saved. */
+const guard = (allowed) => (req, res, next) => {
+  const looking = req.method === 'GET' || req.method === 'HEAD';
+  if (!req.user) return looking ? res.redirect('/login') : next(new Oops('Your login has ended, so this is not saved yet.', 401));
+  if (req.user.must_change) return res.redirect('/password');
+  if (!allowed(req.user)) return looking ? res.redirect('/') : next(new Oops('Nothing was saved, because this login may not change this. If the ANO gave you this work, the time for it is over.', 403));
+  next();
+};
 /** The ANO, or a cadet the ANO has given one of these tasks to. */
-export const may = (...tasks) => (req, res, next) => {
-  if (!req.user) return res.redirect('/login');
-  if (req.user.must_change) return res.redirect('/password');
-  if (req.user.role !== 'ano' && !tasks.some((t) => req.user.tasks.includes(t))) return res.redirect('/');
-  next();
-};
-export const only = (role) => (req, res, next) => {
-  if (!req.user) return res.redirect('/login');
-  if (req.user.must_change) return res.redirect('/password');
-  if (req.user.role !== role) return res.redirect('/');
-  next();
-};
+export const may = (...tasks) => guard((u) => u.role === 'ano' || tasks.some((t) => u.tasks.includes(t)));
+export const only = (role) => guard((u) => u.role === role);
 
 /** Slow down password guessing: 8 wrong tries per account and address in 15 minutes. */
 const tries = new Map();
