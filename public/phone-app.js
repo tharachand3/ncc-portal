@@ -80,3 +80,23 @@ if (navigator.standalone) {
     } catch { tell('The file could not be fetched. Try again when the internet is back.'); } finally { wait(false); }
   });
 }
+
+// A phone keeps an app open for days. Coming back to it must not show yesterday's page as today's, so after ten minutes away the
+// page is loaded again. That also brings in a new version of the portal. What someone has begun to type is never taken away.
+const changed = (x) => {
+  if (x.type === 'checkbox' || x.type === 'radio') return x.checked !== x.defaultChecked;
+  if (x.type === 'file') return x.files.length > 0;
+  if (x.options) return x.selectedIndex !== Math.max(0, [...x.options].findIndex((o) => o.defaultSelected));
+  return x.value !== x.defaultValue;
+};
+const AWAY = 10 * 60 * 1000;
+/** `unsaved` tells whether the page itself knows of something not saved yet, such as days tapped in the planner. */
+export function comeBack(unsaved) {
+  const busy = () => document.hidden || unsaved() || [...document.querySelectorAll('input, select, textarea')].some(changed);
+  let left = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { left = Date.now(); return; }
+    if (Date.now() - left < AWAY || !('again' in document.body.dataset) || busy()) return;
+    if (await answers() && !busy()) location.reload();
+  });
+}

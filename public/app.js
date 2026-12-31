@@ -194,7 +194,7 @@ $$('input[type=date]').forEach((box) => {
   wrap.className = 'datebox';
   const text = document.createElement('input');
   const { camp } = box.dataset;
-  Object.assign(text, { type: 'text', autocomplete: 'off', placeholder: box.name === 'dob' ? '5 aug 2006' : '8 aug', required: box.required, value: box.value ? pretty(box.value) : '' });
+  Object.assign(text, { type: 'text', autocomplete: 'off', placeholder: box.name === 'dob' ? '5 aug 2006' : '8 aug', required: box.required, defaultValue: box.value ? pretty(box.value) : '' });
   const pick = document.createElement('button');
   Object.assign(pick, { type: 'button', className: 'btn', textContent: 'Calendar' });
   box.required = false; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
@@ -401,4 +401,4 @@ $$('table.grid').forEach((table) => {
 });
 
 // Opened from its icon, as an app: the phone's own buttons are missing there, so a few things are done for it.
-if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) await import(`./phone-app.js${version}`);
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) (await import(`./phone-app.js${version}`)).comeBack(() => dirty);
