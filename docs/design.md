@@ -52,6 +52,20 @@ A calmer, product-like look in place of the beret-green frame. Only `style.css` 
 - Both browser scripts load with the same version number. Earlier a browser could pair a new `app.js` with an old copy of `typed-dates.js` and run neither.
 - A month in the address must be a real one from 2000 to 2099. Two odd ones used to keep the server busy without an end.
 
+## Saves that never undo or repeat (31 December 2026)
+- Two people can have the same page open, such as one for SD and one for SW. A form carries what it showed when it was opened. When it
+  comes back, boxes nobody touched keep the value they have by then, and what was changed on the page wins. Refusing the second save was
+  the other choice, but then a helper on the parade ground would have to mark everyone again. `src/saves.js` does this for every form that changes something.
+- Every form that adds something has its own number. The same form with the same content is saved once, however often the button is pressed.
+  Going back, changing something and saving again is a new save.
+- Pages with new passwords have their own address for half an hour, only for the ANO and only in memory. Loading one again shows it again, and makes nothing new.
+- A button says what it does, and the form sends that: cancel, or put back. Turning the present state over goes wrong when two people press it.
+- When the login ends while someone is typing, the page says that nothing was saved and offers to save it after logging in again.
+- A restore starts the portal again within seconds, even when the phone loses the network. A copy left waiting would be put in place at some later
+  start and take away everything entered until then.
+- Only the day a copy was made counts as the last backup, not the day an old copy was downloaded.
+- What cannot be true is refused where it is typed: a year such as 0226, a batch that has not begun, a cadet born this year, a camp closed with no one ticked.
+
 ## Previous cadets and a new ANO (23 December 2026)
 - Cadets are never deleted. `active = 0` with `left_why` completed or left moves them to Previous cadets; it can be undone.
 - `final_rules` keeps the point values of the day they finished, so new rules in Settings never change an old total.
