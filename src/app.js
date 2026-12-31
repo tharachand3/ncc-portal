@@ -41,6 +41,8 @@ app.use('/static', express.static(path.join(root, 'public'), { maxAge: '1h' }));
 app.use('/static/font', express.static(
   path.join(root, 'node_modules/@fontsource-variable/archivo/files'), { maxAge: '30d' }));
 
+// It must sit at the top of the site, or it could only look after pages under /static.
+app.get('/sw.js', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(root, 'public/sw.js'), { cacheControl: false }));
 app.use(phone);
 
 // Reject form posts that come from another website.

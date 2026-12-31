@@ -2,6 +2,8 @@
 document.documentElement.classList.add('has-js');
 // Fetched with the same version as this file. Without it a browser could pair this file with an older copy it had kept, and then nothing here would run.
 const { readDate, readParades, readCampDay, readCampDays, pretty } = await import(`./typed-dates.js${new URL(import.meta.url).search}`);
+// Shows a plain page when the portal cannot be reached, and lets phones install the portal. Everything else works without it.
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const on = (s, ev, fn) => $$(s).forEach((el) => el.addEventListener(ev, (e) => fn(el, e)));
 
