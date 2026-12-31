@@ -7,7 +7,7 @@ import { get } from './db.js';
 import { loadUser } from './auth.js';
 import { page, Oops } from './layout.js';
 import { html } from './html.js';
-import account from './routes/account.js';
+import account, { loginAgain } from './routes/account.js';
 import setup from './routes/setup.js';
 import phone from './routes/phone.js';
 import ano from './routes/ano.js';
@@ -78,13 +78,6 @@ app.use(account);
 app.use('/ano', ano);
 app.use('/me', cadet);
 
-/** The login ended while someone was typing. What they typed goes back with the page, so it can still be saved. Passwords do not. */
-function saveAgain(req) {
-  const typed = Object.entries(req.body || {}).flatMap(([k, v]) => [v].flat().map((x) => [k, x]));
-  const back = typed.length > 0 && !('password' in req.body);
-  return html`<ol class="steps"><li><a href="/login" target="_blank">Log in</a>. It opens in a new tab.</li><li>${back ? 'Come back to this page and press Save it now.' : 'Then open the page again and enter it once more.'}</li></ol>
-  ${back && html`<form method="post" action="${req.originalUrl}">${typed.map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}<button class="btn primary">Save it now</button></form>`}`;
-}
 app.use((_req, _res, next) => next(new Oops('This page does not exist, or it was removed.', 404)));
 app.use((err, req, res, _next) => {
   let status = err.status || 500;
@@ -99,6 +92,6 @@ app.use((err, req, res, _next) => {
   if (res.headersSent) return res.end();
   res.status(status).send(page(req, {
     title: status === 404 ? 'Page not found' : 'That did not work',
-    body: html`<p class="lead">${msg}</p>${status === 401 && req.method === 'POST' ? saveAgain(req) : html`<p><a class="btn" href="/" data-back>Go back</a></p>`}`,
+    body: html`<p class="lead">${msg}</p>${status === 401 && req.method === 'POST' ? loginAgain(req) : html`<p><a class="btn" href="/" data-back>Go back</a></p>`}`,
   }));
 });

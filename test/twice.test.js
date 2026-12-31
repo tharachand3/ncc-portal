@@ -2,7 +2,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { db, dates, base, cadet, visitor, filled, stop } from './helper.js';
+import { db, dates, base, cadet, visitor, filled, PW, stop } from './helper.js';
 
 after(stop);
 const now = dates.today();
@@ -110,9 +110,23 @@ test('a save after the login has ended says so and can be sent again', async () 
   const page = await res.text();
   assert.equal(res.status, 401);
   assert.match(page, /Your login has ended, so this is not saved yet/);
-  assert.deepEqual(filled(page, 'Save it now'), sent);
-  assert.equal((await (await visitor('sir')).post(url, filled(page, 'Save it now'))).status, 303);
+  // The login is on this same page, because an installed app has no second tab to log in on.
+  assert.doesNotMatch(page, /target="_blank"/);
+  const wrong = await v.post('/login', filled(page, 'type="password"', { username: 'sir', password: 'not-the-password' }));
+  assert.equal(wrong.status, 401);
+  const again = await v.post('/login', filled(await wrong.text(), 'type="password"', { username: 'sir', password: PW }));
+  assert.equal(again.status, 200);
+  const back = await again.text();
+  assert.match(back, /not saved yet/);
+  assert.deepEqual(filled(back, 'Save it now'), sent);
+  assert.ok(back.includes(`action="${url}"`));
+  assert.equal((await v.post(url, filled(back, 'Save it now'))).status, 303);
   assert.equal(db.get('SELECT status FROM attendance WHERE activity_id = ? AND cadet_id = ?', id, c.id).status, 'A');
+  // Only a page of this portal can be the place to save to.
+  for (const to of ['https://example.com/x', '//example.com', '/logout']) {
+    const res = await (await visitor()).post('/login', { username: 'sir', password: PW, to, typed: '[["a","b"]]' });
+    assert.equal(res.headers.get('location'), '/', to);
+  }
   // A password typed in a form never goes back to the page.
   const other = await visitor();
   assert.doesNotMatch(await (await other.post('/ano/handover', { username: 'newano', password: 'my-own-password' })).text(), /my-own-password/);
