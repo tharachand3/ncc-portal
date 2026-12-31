@@ -50,7 +50,7 @@ export function page(req, { title, body, actions, at }) {
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icon-iphone-180.png">
 <link rel="stylesheet" href="/static/style.css?v=${stamp('style.css')}"><script src="/static/app.js?v=${stamp('app.js', 'typed-dates.js')}" type="module"></script></head>
-<body class="${u ? 'app' : 'plain'}">
+<body class="${u ? 'app' : 'plain'}" ${req.method === 'GET' && raw('data-again')}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="side">
   <div class="brand"><img src="/static/icon.svg" alt="" width="34" height="34"><div><strong>NCC Portal</strong><span>SASTRA SRC</span></div></div>

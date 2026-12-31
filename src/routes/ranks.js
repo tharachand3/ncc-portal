@@ -84,7 +84,7 @@ r.get('/ranks', async (req, res) => {
   if (req.query.format === 'xlsx') return rankBook(res, s, batch, asOf, look);
   res.send(page(req, {
     title: 'Points and ranks',
-    actions: html`<a class="btn" href="/ano/ranks?batch=${batch}&division=${division}&as_of=${asOf}&format=xlsx">Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
+    actions: html`<a class="btn" href="/ano/ranks?batch=${batch}&division=${division}&as_of=${asOf}&format=xlsx" data-file>Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
     body: html`<form class="row filters no-print">${field('Batch', select('batch', batchChoices(), batch))}${field('Division', select('division', DIVISIONS, division))}${field('Statistics till', input('as_of', asOf, `type="date" max="${today()}"`))}<button class="btn">Show</button></form>
     <p class="print-only"><strong>${COLLEGE}</strong><br>${what}, statistics till ${fDate(asOf)}</p>
     ${look ? html`${s.rows.length ? table(s, null, every) : empty('No cadets here.')}<p class="muted no-print">${what}, ${plural(s.rows.length, 'cadet')}, sorted by points. ${every || !isPast(batch) ? 'To issue ranks, choose one batch with SD and SW.' : ''}</p>`
@@ -122,7 +122,7 @@ r.get('/ranks/:id', async (req, res) => {
   if (req.query.format === 'xlsx') return rankBook(res, s, l.batch, l.as_of);
   res.send(page(req, {
     title: `Issue of rank, ${l.batch} batch`,
-    actions: html`<a class="btn" href="/ano/ranks/${l.id}?format=xlsx">Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
+    actions: html`<a class="btn" href="/ano/ranks/${l.id}?format=xlsx" data-file>Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
     body: html`<p class="print-only"><strong>${COLLEGE}</strong></p>${table(s, (x) => html`<strong>${x.newRank}</strong>`)}<p>Rank issued as per the statistics taken till ${fDate(l.as_of)}.</p>`,
   }));
 });
@@ -182,7 +182,7 @@ r.get('/register', async (req, res) => {
   const sizes = Map.groupBy(rows, (x) => group(x.c));
   res.send(page(req, {
     title: 'Attendance register',
-    actions: html`${acts.length > 0 && !past && html`<button type="button" class="btn primary js" data-editmarks>Edit attendance</button>`}${!past && html`<a class="btn" href="/ano/register/ahead?batch=${every ? '' : batch}&division=${division}">See ahead</a>`}<a class="btn" href="/ano/register?${q}&format=xlsx">Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
+    actions: html`${acts.length > 0 && !past && html`<button type="button" class="btn primary js" data-editmarks>Edit attendance</button>`}${!past && html`<a class="btn" href="/ano/register/ahead?batch=${every ? '' : batch}&division=${division}">See ahead</a>`}<a class="btn" href="/ano/register?${q}&format=xlsx" data-file>Download Excel</a><button type="button" class="btn js" data-print>Print</button>`,
     body: html`<form class="row filters no-print">${field('Batch', select('batch', batchChoices(), batch))}${field('Division', select('division', DIVISIONS, division))}${field('From', input('from', from, 'type="date"'))}${field('To', input('to', to, 'type="date"'))}<button class="btn">Show</button></form>
     <nav class="tabs no-print" aria-label="Quick dates">${ranges(batch).map(([t, a, b]) => html`<a href="?${`batch=${batch}&division=${division}&from=${a}&to=${b}`}" ${from === a && to === b && raw('aria-current="page"')}>${t}</a>`)}</nav>
     <p>${every ? 'All current batches' : `Batch ${batch}`}, ${fDate(from)} to ${fDate(to)}. P is present, A is absent, OD is on duty. Two stripes means it counts as 2 parades. The % is for all parades so far, and is red below ${min}%.</p>

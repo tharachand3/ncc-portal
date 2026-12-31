@@ -40,12 +40,12 @@ r.get('/', (req, res) => {
   const { free, all } = room();
   res.send(page(req, {
     title: 'Backups', at: '/ano/settings',
-    actions: html`<a class="btn primary" href="/ano/backups/download">Download a copy now</a>`,
+    actions: html`<a class="btn primary" href="/ano/backups/download" data-file>Download a copy now</a>`,
     body: html`<p class="lead">The portal keeps a copy of all records every day it is used. Download one every week too, and keep it on your own phone or computer. If the server itself is ever lost, only the downloaded copy is left.</p>
     <p class="tip"><span>${days === null ? 'No copy has been downloaded yet.' : `Last download: ${days === 0 ? 'today' : `${plural(days, 'day')} ago`}.`}</span><span>It holds private records of cadets. Do not send it to a group.</span></p>
     <h2>Copies on the server</h2>
     ${copies.length ? html`<ul class="lines">${copies.map((b) => html`<li><div><strong>${when(b.at)}</strong><span>${KINDS[b.kind]}</span></div>
-      <div class="actions"><a class="btn small" href="/ano/backups/${b.id}/download">Download</a><a class="btn small" href="/ano/backups/${b.id}/restore">Go back to this</a></div></li>`)}</ul>` : empty('None yet. The first one is made the day after names are added, or when you press the button.')}
+      <div class="actions"><a class="btn small" href="/ano/backups/${b.id}/download" data-file>Download</a><a class="btn small" href="/ano/backups/${b.id}/restore">Go back to this</a></div></li>`)}</ul>` : empty('None yet. The first one is made the day after names are added, or when you press the button.')}
     <form method="post" action="/ano/backups"><button class="btn">Make a copy now</button></form>
     <details><summary>Put back a downloaded copy</summary><form method="post" action="/ano/backups/upload" enctype="multipart/form-data" class="stack narrow">
       <p class="muted">Use this only if the records here are wrong or gone. The present records are copied first.</p>

@@ -1,7 +1,7 @@
 // The portal as an app on a phone: what a phone needs before it offers to install it.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { base, visitor, stop } from './helper.js';
+import { db, base, cadet, visitor, filled, stop } from './helper.js';
 
 after(stop);
 const size = (b) => [b.readUInt32BE(16), b.readUInt32BE(20)]; // where a PNG keeps its width and height
@@ -31,4 +31,34 @@ test('an iPhone finds its own icon', async () => {
   const at = page.match(/<link rel="apple-touch-icon" href="([^"]+)">/)?.[1];
   assert.ok(at, 'no icon for iPhones');
   assert.deepEqual(size(Buffer.from(await (await fetch(base + at)).arrayBuffer())), [180, 180]);
+});
+
+test('every link that gives a file says so, because an iPhone shows a file in an installed app with no way back', async () => {
+  const c = cadet();
+  db.run("INSERT INTO documents (cadet_id, title, filename, stored, size, uploaded_at) VALUES (?,'Marks','marks.pdf','x',1,'2026-01-01')", c.id);
+  db.run("INSERT INTO camp_records (cadet_id, type_id, name, start, end) VALUES (?,1,'CATC','2025-01-01','2025-01-10')", c.id);
+  db.run("INSERT INTO photos (record_id, stored, mime) VALUES ((SELECT MAX(id) FROM camp_records),'x','image/png')");
+  const sir = await visitor('sir');
+  await sir.post('/ano/backups');
+  const pages = [...['/ano/schedule/calendar', '/ano/ranks?batch=2024', '/ano/register?batch=2024', `/ano/cadets/${c.id}`, '/ano/backups'].map((x) => [sir, x]),
+    ...['/me/schedule/calendar', '/me/camps'].map((x) => [null, x])];
+  const me = await visitor(c.reg_no);
+  let seen = 0;
+  for (const [who, url] of pages) {
+    for (const [link, to] of (await (who || me).text(url)).matchAll(/<a [^>]*href="([^"]*)"[^>]*>/g)) {
+      if (!/format=|\.zip|\/download$|\/documents\/|\/photos\//.test(to)) continue;
+      seen++;
+      assert.match(link, / data-file[ >]/, `${url}: ${to}`);
+    }
+  }
+  assert.ok(seen >= 9, `only ${seen} files found`);
+});
+
+test('a page opened again later may load itself again, but never the answer to a save or a page of new passwords', async () => {
+  const sir = await visitor('sir');
+  assert.match(await sir.text('/ano'), /<body [^>]*data-again/);
+  assert.doesNotMatch(await (await sir.post('/ano/announcements/new', { title: '' })).text(), /data-again/);
+  const page = await sir.next(await sir.post('/ano/cadets/new', filled(await sir.text('/ano/cadets/new'), 'Add cadet', { name: 'New One', batch: 2024 })));
+  assert.match(page, /Temporary password/);
+  assert.doesNotMatch(page, /data-again/);
 });

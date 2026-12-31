@@ -109,7 +109,7 @@ export async function calendarPage(req, res, { base, to, cadet = null }) {
   const foreign = [...data.acts.map((a) => a.title), ...data.camps.map((k) => k.name)].some((t) => !canWrite(t));
   res.send(page(req, {
     title: 'Calendar',
-    actions: html`<a class="btn primary" href="${q(p.show)}&format=pdf">Download PDF</a><a class="btn" href="${q(p.show)}&format=xlsx">Download Excel</a>`,
+    actions: html`<a class="btn primary" href="${q(p.show)}&format=pdf" data-file>Download PDF</a><a class="btn" href="${q(p.show)}&format=xlsx" data-file>Download Excel</a>`,
     body: html`${viewTabs(base, 'calendar')}
     <nav class="tabs" aria-label="Which months">${p.tabs.map((t) => html`<a href="${q(t.key)}" ${t.key === p.show && raw('aria-current="page"')}>${t.name}</a>`)}</nav>
     <p>${plural(parades, 'parade')}, ${events} ${events === 1 ? 'event or duty' : 'events and duties'} and ${plural(data.camps.length, 'camp')}. Tap a day to open it.</p>${legend}

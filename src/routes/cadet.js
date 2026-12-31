@@ -88,7 +88,7 @@ r.get('/camps', (req, res) => {
     body: html`<h2>Coming camps</h2>${camps.length ? camps.map(campCard) : empty('No camp is open for you now.')}
     <h2>Camps you attended</h2>${ribbons(recs)}
     ${recs.map((k) => { const ps = photos.filter((p) => p.record_id === k.id); return html`<section class="album"><h3>${k.name}</h3><p>${k.type_name}, ${k.points} points. ${fRange(k.start, k.end)}, ${daysInclusive(k.start, k.end)} days${k.place && `, ${k.place}`}.</p>
-      ${ps.length > 0 && html`<ul class="photos">${ps.map((p) => html`<li><a href="/me/photos/${p.id}"><img src="/me/photos/${p.id}" alt="${p.caption || `Photo from ${k.name}`}" loading="lazy"></a><form method="post" action="/me/photos/${p.id}/delete" data-confirm="Delete this photo? This cannot be undone."><button class="linkish">Delete</button></form></li>`)}</ul>`}
+      ${ps.length > 0 && html`<ul class="photos">${ps.map((p) => html`<li><a href="/me/photos/${p.id}" data-file><img src="/me/photos/${p.id}" alt="${p.caption || `Photo from ${k.name}`}" loading="lazy"></a><form method="post" action="/me/photos/${p.id}/delete" data-confirm="Delete this photo? This cannot be undone."><button class="linkish">Delete</button></form></li>`)}</ul>`}
       <details><summary>Add photos</summary><form method="post" action="/me/camps/${k.id}/photos" enctype="multipart/form-data" class="stack narrow">${once()}<label class="field"><span>Photos</span><input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple required><small>Only you can see these. Up to 6 at a time, 8 MB each, 20 per camp.</small></label>
       <button class="btn">Upload photos</button></form></details></section>`; })}`,
   }));
