@@ -26,7 +26,7 @@ export const installPage = (req, res) => {
     body: html`<p class="lead">It opens from its own icon in full screen, with the same pages and the same login. It is always the newest version, so there is nothing to update.</p>
     <p data-install hidden><button type="button" class="btn primary">Install now</button></p>
     <h2>Android</h2><ol class="guide"><li>Open ${here} in Chrome.</li>
-    <li>Press <strong>Install now</strong> on this page. If it is not there, open Chrome’s menu (three dots) and choose <strong>Add to Home screen</strong>, then <strong>Install</strong>.</li>
+    <li>Press <strong>Install now</strong> on this page. If it is not there, open Chrome’s menu (three dots) and choose <strong>Add to Home screen</strong> or <strong>Install and create shortcut</strong>, then <strong>Install</strong>.</li>
     <li>Open <strong>${NAME}</strong> from your apps.</li></ol>
     <h2>iPhone</h2><ol class="guide"><li>Open ${here} in Safari.</li>
     <li>Press the Share button. On newer iPhones it is inside the three dots beside the address.</li>
