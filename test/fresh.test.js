@@ -7,11 +7,12 @@ import { visitor, stop } from './helper.js';
 
 after(stop);
 const read = (f) => fs.readFileSync(new URL(`../public/${f}`, import.meta.url));
-test('the version of the browser script covers the file it loads', async () => {
+test('the version of the browser script covers the files it loads', async () => {
   const page = await (await visitor()).text('/login');
-  const hash = createHash('sha1').update(read('app.js')).update(read('typed-dates.js')).digest('hex').slice(0, 10);
+  const hash = createHash('sha1').update(read('app.js')).update(read('typed-dates.js')).update(read('phone-app.js')).digest('hex').slice(0, 10);
   assert.ok(page.includes(`/static/app.js?v=${hash}"`));
   const script = read('app.js').toString();
   assert.ok(!/^import .* from/m.test(script), 'a plain import has no version, so an old copy could be used');
-  assert.ok(script.includes('import(`./typed-dates.js${new URL(import.meta.url).search}`)'));
+  assert.match(script, /const version = new URL\(import\.meta\.url\)\.search;/);
+  for (const f of ['typed-dates.js', 'phone-app.js']) assert.ok(script.includes(`import(\`./${f}\${version}\`)`), f);
 });

@@ -49,7 +49,7 @@ export function page(req, { title, body, actions, at }) {
 <meta name="theme-color" content="#f5f5f7">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icon-iphone-180.png">
-<link rel="stylesheet" href="/static/style.css?v=${stamp('style.css')}"><script src="/static/app.js?v=${stamp('app.js', 'typed-dates.js')}" type="module"></script></head>
+<link rel="stylesheet" href="/static/style.css?v=${stamp('style.css')}"><script src="/static/app.js?v=${stamp('app.js', 'typed-dates.js', 'phone-app.js')}" type="module"></script></head>
 <body class="${u ? 'app' : 'plain'}" ${req.method === 'GET' && raw('data-again')}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="side">

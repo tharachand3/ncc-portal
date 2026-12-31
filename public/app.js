@@ -1,7 +1,8 @@
 // Small conveniences. Only the semester planner needs this file; every other form works without it.
 document.documentElement.classList.add('has-js');
 // Fetched with the same version as this file. Without it a browser could pair this file with an older copy it had kept, and then nothing here would run.
-const { readDate, readParades, readCampDay, readCampDays, pretty } = await import(`./typed-dates.js${new URL(import.meta.url).search}`);
+const version = new URL(import.meta.url).search;
+const { readDate, readParades, readCampDay, readCampDays, pretty } = await import(`./typed-dates.js${version}`);
 // Shows a plain page when the portal cannot be reached, and lets phones install the portal. Everything else works without it.
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -398,3 +399,6 @@ $$('table.grid').forEach((table) => {
     changed();
   });
 });
+
+// Opened from its icon, as an app: the phone's own buttons are missing there, so a few things are done for it.
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) await import(`./phone-app.js${version}`);
