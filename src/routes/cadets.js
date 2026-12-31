@@ -7,8 +7,8 @@ import { all, get, run, tx, campChoices, pointKinds, settings } from '../db.js';
 import { html } from '../html.js';
 import { page, field, input, select, tag, empty, ribbons, figures, Oops } from '../layout.js';
 import { str, need, int, date, oneOf } from '../forms.js';
-import { pointsFor, pointsOf, batches, RANKS, num, newTempId } from '../rules.js';
-import { today, fDate, fDay, fSpan, fRange, daysInclusive } from '../dates.js';
+import { pointsFor, pointsOf, batches, joiningBatch, RANKS, num, newTempId } from '../rules.js';
+import { today, addDays, fDate, fDay, fSpan, fRange, daysInclusive } from '../dates.js';
 import { hashPassword, tempPassword, setPassword } from '../auth.js';
 import { uploadDocs, uploadSheet, docAllowed, store, removeFiles, filePath, cleanName, sniff } from '../files.js';
 import { CERTS, CERT_CHOICES, OUTCOMES, readCert, endTraining, bringBack, achievements, extrasOf, addExtra, CAMPS } from '../past.js';
@@ -35,13 +35,16 @@ export function readNumber(v, division) {
 }
 function readCadet(b) {
   const guess = (readNumber(b.reg_no) || '').match(/^[A-Z]{2}(\d{4})(SD|SW)/) || [];
-  const dob = str(b.dob);
+  const dob = str(b.dob) ? date(str(b.dob), 'Date of birth') : null;
+  if (dob && dob > addDays(today(), -12 * 365)) throw new Oops('Date of birth: check the year. This would be a child.');
+  const batch = int(str(b.batch) || guess[1] || '', 'The batch year', 2000, 2100);
+  if (batch > joiningBatch() + 1) throw new Oops(`Batch ${batch} has not begun yet. Check the batch year.`);
   const division = oneOf(str(b.division).toUpperCase() || guess[2] || '', ['SD', 'SW'], 'division (SD or SW)');
   return {
     reg_no: readNumber(b.reg_no, division), name: need(b.name, 'The name', 100), division,
-    batch: int(str(b.batch) || guess[1] || '', 'The batch year', 2000, 2100),
+    batch,
     rank: oneOf((str(b.rank) || 'CDT').toUpperCase().replace(/\.$/, ''), RANKS, `rank (${RANKS.join(', ')})`),
-    dob: dob ? date(dob, 'Date of birth') : null,
+    dob,
     ...Object.fromEntries(TEXT.map(([k]) => [k, str(b[k], 120)])),
     address: str(b.address, 500), notes: str(b.notes, 2000),
   };
@@ -50,6 +53,12 @@ function readCadet(b) {
 export function freeNumber(reg, id = 0) {
   if (get('SELECT 1 FROM cadets WHERE reg_no = ? AND id <> ?', reg, id) || get('SELECT 1 FROM users WHERE username = ? AND cadet_id IS NOT ?', reg, id)) {
     throw new Oops(`${reg} already belongs to another cadet.`);
+  }
+}
+/** The same name twice in a batch is almost always the same person entered again. Two different numbers show that they are two. */
+export function newName(c) {
+  if (get(`SELECT 1 FROM cadets WHERE batch = ? AND division = ? AND active = 1 AND lower(name) = lower(?) AND lower(COALESCE(course, '')) = lower(?) AND (? IS NULL OR reg_no IS NULL)`, c.batch, c.division, c.name, c.course || '', c.reg_no ?? null)) {
+    throw new Oops(`${c.name} is already in batch ${c.batch}. If this is another person, add an initial or the department.`);
   }
 }
 /** Save the number and make it the login. The temporary ID keeps working too. */
@@ -93,7 +102,7 @@ export function addOldCadets(list, on) {
   } catch (e) { if (e !== STOP) throw e; }
   return errors;
 }
-export const loginSheet = (req, res, rows) => res.send(page(req, {
+export const loginSheet = (req, res, rows) => showOnce(req, res, page(req, {
   title: rows.length === 1 ? 'New login' : `${rows.length} new logins`,
   actions: html`<button type="button" class="btn primary js" data-print>Print</button>`,
   body: html`<p class="error">Print or copy this now. The passwords are not shown again. Each cadet chooses their own at first login.</p>
@@ -124,7 +133,7 @@ r.get('/', (req, res) => {
     ${select('division', [['', 'SD and SW'], 'SD', 'SW'], division, 'aria-label="Division"')}
     ${select('show', [['', 'All current cadets'], ['need', 'No camp yet'], ['low', `Attendance below ${min}%`], ['awaited', 'Number awaited']], show, 'aria-label="Show"')}
     <button class="btn nojs">Show</button><input type="search" data-tablefilter="#cadets" placeholder="Find by name or number" aria-label="Find by name or number"></form>
-    ${noLogin > 0 && html`<form method="post" action="/ano/cadets/logins" class="tip" data-confirm="Make logins for ${noLogin} cadets? You get one page to print with their temporary passwords."><span>${noLogin} cadets have no login yet.</span><button class="btn small">Make their logins</button></form>`}
+    ${noLogin > 0 && html`<form method="post" action="/ano/cadets/logins" class="tip" data-confirm="Make logins for ${noLogin} cadets? You get one page to print with their temporary passwords.">${once()}<span>${noLogin} cadets have no login yet.</span><button class="btn small">Make their logins</button></form>`}
     ${list.length ? html`<div class="scroll"><table id="cadets"><thead><tr><th class="name">Name</th><th>Regimental number</th><th>Batch</th><th>Rank</th><th class="n">Attendance</th><th class="n">Points</th><th>Camps</th></tr></thead>
     ${[['SD', 'Senior Division'], ['SW', 'Senior Wing']].map(([d, t]) => { const g = list.filter((c) => c.division === d); return g.length > 0 && html`<tbody><tr class="group"><th colspan="7">${t} (${d}), ${g.length}</th></tr>${g.map((c) => html`<tr><td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a></td><td>${c.reg_no || html`<span class="muted">Awaited</span>`}</td><td>${c.batch}</td><td>${c.rank}</td>
     <td class="n ${c.percent !== null && c.percent < min ? 'low' : ''}">${c.percent === null ? '' : `${c.percent}%`}</td><td class="n">${c.total}</td><td>${c.noCamp ? tag('No camp yet', 'warn') : c.campCount}</td></tr>`)}</tbody>`; })}</table></div>
@@ -132,7 +141,8 @@ r.get('/', (req, res) => {
   }));
 });
 
-const cadetForm = (c, button, back) => html`<form method="post" class="stack">
+const boxes = (c) => Object.fromEntries(COLS.map((k) => [k, c[k]]));
+const cadetForm = (c, button, back) => html`<form method="post" class="stack">${c.id ? opened(boxes(c)) : once()}
   <div class="row">${field('Name', input('name', c.name, 'required maxlength="100"'))}${field('Regimental number', input('reg_no', c.reg_no, 'maxlength="30"'), 'Leave empty until it is issued.')}</div>
   <div class="row">${field('Division', select('division', ['SD', 'SW'], c.division))}${field('Batch year', input('batch', c.batch || today().slice(0, 4), 'type="number" min="2000" max="2100" required'))}
   ${field('Rank', select('rank', RANKS, c.rank || 'CDT'))}${field('Date of birth', input('dob', c.dob, 'type="date"'))}</div>
@@ -141,17 +151,22 @@ const cadetForm = (c, button, back) => html`<form method="post" class="stack">
   ${field('Private notes', html`<textarea name="notes" rows="2" maxlength="2000">${c.notes}</textarea>`, 'Only the ANO sees these.')}
   <div class="actions"><button class="btn primary">${button}</button><a class="btn" href="${back}">Discard</a></div></form>`;
 
-r.get('/logins', (_req, res) => res.redirect('/ano/cadets')); // the page with new passwords was opened again
 r.post('/logins', async (req, res) => {
   const list = all('SELECT id, name, COALESCE(reg_no, temp_id) login FROM cadets c WHERE active = 1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.cadet_id = c.id) ORDER BY division, batch DESC, name LIMIT 200');
   if (!list.length) return res.done('/ano/cadets', 'Every cadet already has a login.');
   await Promise.all(list.map(async (c) => { c.password = tempPassword(); c.hash = await hashPassword(c.password); }));
-  tx(() => { for (const c of list) run("INSERT INTO users (username, password_hash, role, cadet_id) VALUES (?,?,'cadet',?)", c.login, c.hash, c.id); });
-  loginSheet(req, res, list);
+  // Making the passwords takes a few seconds. By then a cadet may have a new number, or already a login.
+  const made = tx(() => list.filter((c) => {
+    const now = get('SELECT COALESCE(reg_no, temp_id) login FROM cadets c WHERE id = ? AND active = 1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.cadet_id = c.id)', c.id);
+    if (now) run("INSERT INTO users (username, password_hash, role, cadet_id) VALUES (?,?,'cadet',?)", c.login = now.login, c.hash, c.id);
+    return now;
+  }));
+  loginSheet(req, res, made);
 });
 r.get('/new', (req, res) => res.send(page(req, { title: 'Add cadet', body: cadetForm({}, 'Add cadet', '/ano/cadets') })));
 r.post('/new', async (req, res) => {
   const c = readCadet(req.body);
+  newName(c);
   const password = tempPassword();
   const hash = await hashPassword(password);
   tx(() => insertCadet(c, hash));
@@ -193,7 +208,7 @@ r.get('/import', (req, res) => { const past = req.query.past === '1'; res.send(p
   <li>Certificate can be written like C grade A, B or None. Separate several achievements with a semicolon (;).</li>
   <li>If any row has a problem, nothing is imported and you see what to fix.</li>
   <li>A column with any other heading is kept on the cadet's page as an extra detail.</li></ul>`}
-  <form method="post" enctype="multipart/form-data" class="stack narrow">${field('Excel file (.xlsx)', html`<input type="file" name="file" accept=".xlsx" required>`)}
+  <form method="post" enctype="multipart/form-data" class="stack narrow">${once()}${field('Excel file (.xlsx)', html`<input type="file" name="file" accept=".xlsx" required>`)}
   ${past && html`<input type="hidden" name="past" value="1">${field('Certificate for everyone', select('all', CERT_CHOICES, 'C certificate'), 'Used where the file has no certificate for a cadet.')}${field('Batch year (optional)', input('batch', '', 'type="number" min="2000" max="2100"'), 'Used where the file has no batch.')}${field('Completed on (optional)', input('on', '', `type="date" max="${today()}"`), 'Leave empty if you are not sure, or if the file has several batches.')}`}
   <button class="btn primary">${past ? 'Add to Previous cadets' : 'Import cadets'}</button></form>`,
 })); });
@@ -215,6 +230,10 @@ r.post('/import', uploadSheet, savedOnce, async (req, res) => {
       if (c.reg_no && seen.has(c.reg_no)) throw new Oops(`${c.reg_no} appears twice in the file.`);
       if (c.reg_no) freeNumber(c.reg_no);
       seen.add(c.reg_no);
+      const who = [c.name, c.division, c.batch, c.course].join('|').toLowerCase();
+      if (!past && !c.reg_no && seen.has(who)) throw new Oops(`${c.name} appears twice in the file. If this is another person, add an initial or the department.`);
+      seen.add(who);
+      if (!past) newName(c);
       c.earlier = [1, 2, 3].map((y) => ['p', 'e'].map((k) => (str(data[k + y]) ? int(data[k + y], 'Each total', 0, 500) : 0)));
       c.certificate = readCert(data.certificate) || all || null;
       Object.assign(c, { awards: str(data.achievements, 1000), extras, where: `Row ${row}: ` });
@@ -257,12 +276,17 @@ export const historyTable = (rows) => (rows.length ? html`<div class="scroll"><t
 export const detailsList = (c, notes) => html`<dl class="details">${[['Regimental number', num(c)], ['Temporary ID', !c.reg_no && c.temp_id], ['Division', c.division], ['Batch', c.batch], ['Rank', c.rank], ['Date of birth', c.dob && fDate(c.dob)],
   ...TEXT.map(([k, t]) => [t, c[k]]), ['Address', c.address], ...(notes ? [['Private notes', c.notes]] : [])].filter(([, v]) => v !== false).map(([t, v]) => html`<div><dt>${t}</dt><dd>${v || html`<span class="muted">Not given</span>`}</dd></div>`)}</dl>`;
 
+/** Totals from paper records, as the boxes p1, e1, p2 and so on. */
+function paperTotals(id) {
+  const rows = all('SELECT * FROM earlier_totals WHERE cadet_id = ?', id);
+  return Object.fromEntries([1, 2, 3].flatMap((y) => { const x = rows.find((e) => e.year === y); return [[`p${y}`, x?.parades || 0], [`e${y}`, x?.events || 0]]; }));
+}
 r.get('/:id', (req, res) => {
   const c = find(req);
   const recs = records(c.id);
   const docs = all('SELECT * FROM documents WHERE cadet_id = ? ORDER BY title', c.id);
   const base = `/ano/cadets/${c.id}`;
-  const earlier = Object.fromEntries(all('SELECT * FROM earlier_totals WHERE cadet_id = ?', c.id).map((e) => [e.year, e]));
+  const earlier = paperTotals(c.id);
   const hist = history(c.id);
   const awards = achievements(c.id);
   const extras = extrasOf(c.id);
@@ -273,29 +297,29 @@ r.get('/:id', (req, res) => {
     ${keyFigures(c)}
     <div class="cols"><section><h2>Points and attendance</h2>${pointsTable(c)}
       <p>${c.percent === null ? 'No parades marked yet.' : `Present for ${c.attended} of ${c.held} parades (${c.percent}%).`} ${c.onDuty > 0 && `This includes ${c.onDuty} on duty (OD).`}</p>
-      <details><summary>Totals from paper records</summary><form method="post" action="${base}/earlier" class="stack"><p class="muted">Counts from before this portal was used. They are added to the counts above.</p>
-      <table><thead><tr><th></th><th>Parades</th><th>Events</th></tr></thead><tbody>${[1, 2, 3].map((y) => html`<tr><th>Year ${y}</th><td>${input(`p${y}`, earlier[y]?.parades || 0, `type="number" min="0" max="500" aria-label="Parades year ${y}"`)}</td><td>${input(`e${y}`, earlier[y]?.events || 0, `type="number" min="0" max="500" aria-label="Events year ${y}"`)}</td></tr>`)}</tbody></table>
+      <details><summary>Totals from paper records</summary><form method="post" action="${base}/earlier" class="stack">${opened(earlier)}<p class="muted">Counts from before this portal was used. They are added to the counts above.</p>
+      <table><thead><tr><th></th><th>Parades</th><th>Events</th></tr></thead><tbody>${[1, 2, 3].map((y) => html`<tr><th>Year ${y}</th><td>${input(`p${y}`, earlier[`p${y}`], `type="number" min="0" max="500" aria-label="Parades year ${y}"`)}</td><td>${input(`e${y}`, earlier[`e${y}`], `type="number" min="0" max="500" aria-label="Events year ${y}"`)}</td></tr>`)}</tbody></table>
       <button class="btn">Save totals</button></form></details></section>
     <section><h2>Camps</h2>${ribbons(recs)}${c.noCamp && html`<p>${tag('No camp yet', 'warn')}</p>`}
       <ul class="lines">${recs.map((k) => html`<li><div><strong>${k.name}</strong><span>${k.type_name}, ${c.rules.camps[k.type_id]} points. ${fRange(k.start, k.end)}, ${daysInclusive(k.start, k.end)} days${k.place && `, ${k.place}`}</span></div>
       <form method="post" action="${base}/camps/${k.id}/delete" data-confirm="Remove ${k.name} from this cadet? Its points and any photos the cadet added are removed too."><button class="btn small danger">Remove</button></form></li>`)}</ul>
-      <details><summary>Add a past camp</summary><form method="post" action="${base}/camps" class="stack">${field('Camp name', input('name', '', 'required maxlength="100"'))}
+      <details><summary>Add a past camp</summary><form method="post" action="${base}/camps" class="stack">${once()}${field('Camp name', input('name', '', 'required maxlength="100"'))}
       ${field('Type', select('type_id', campChoices().map((t) => [t.id, `${t.name} (${t.points} points)`])))}${field('Place', input('place', '', 'maxlength="100"'))}
       <div class="row">${field('First day', input('start', '', 'type="date" required'))}${field('Last day', input('end', '', 'type="date" required'))}</div><button class="btn">Add camp</button></form></details></section>
     <section id="achievements"><h2>Certificate and achievements</h2>${awards.length > 0 && html`<ul class="lines">${awards.map((a) => html`<li><div><strong>${a.title}</strong>${a.year && html`<span>${a.year}</span>`}</div><form method="post" action="${base}/achievements/${a.id}/delete" data-confirm="Remove ${a.title}?"><button class="btn small danger">Remove</button></form></li>`)}</ul>`}
       <form method="post" action="${base}/certificate" class="row filters">${field('Certificate', select('certificate', CERT_CHOICES, c.certificate))}<button class="btn">Save certificate</button></form>
-      <details><summary>Add an achievement</summary><form method="post" action="${base}/achievements" class="stack">${field('Achievement', input('title', '', 'required maxlength="150"'), 'For example, Best cadet or Republic Day camp, Delhi.')}${field('Year', input('year', '', 'type="number" min="2000" max="2100"'), 'You can leave this empty.')}<button class="btn">Add achievement</button></form></details></section>
+      <details><summary>Add an achievement</summary><form method="post" action="${base}/achievements" class="stack">${once()}${field('Achievement', input('title', '', 'required maxlength="150"'), 'For example, Best cadet or Republic Day camp, Delhi.')}${field('Year', input('year', '', `type="number" min="2000" max="${today().slice(0, 4)}"`), 'You can leave this empty.')}<button class="btn">Add achievement</button></form></details></section>
     <section id="documents"><h2>Documents</h2>${docs.length ? html`<ul class="lines">${docs.map((d) => html`<li><div><strong>${d.title}</strong><span>${d.filename}, ${Math.max(1, Math.round(d.size / 1024))} KB, added ${fDate(d.uploaded_at)}</span></div>
       <div class="actions"><a class="btn small" href="${base}/documents/${d.id}">Download</a><form method="post" action="${base}/documents/${d.id}/delete" data-confirm="Delete ${d.title}? This cannot be undone."><button class="btn small danger">Delete</button></form></div></li>`)}</ul>
       <p><a class="btn" href="${base}/documents.zip">Download all</a></p>` : empty('No documents yet.')}
-      <form method="post" action="${base}/documents" enctype="multipart/form-data" class="stack">${field('Document name', input('title', '', 'required maxlength="80" list="doctypes"'))}
+      <form method="post" action="${base}/documents" enctype="multipart/form-data" class="stack">${once()}${field('Document name', input('title', '', 'required maxlength="80" list="doctypes"'))}
       <datalist id="doctypes">${['Medical certificate', 'Parent consent', 'Bank passbook', 'Identity proof', 'Enrolment form'].map((t) => html`<option value="${t}">`)}</datalist>
       ${field('Files', html`<input type="file" name="files" multiple required accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx">`, 'PDF, photo, Word or Excel. Up to 5 files, 10 MB each.')}<button class="btn">Upload</button></form></section>
     </div><h2>Details</h2>${detailsList(c, true)}
     <section id="extras">${extras.length > 0 && html`<h3>Extra details</h3><ul class="lines">${extras.map((x) => html`<li><div><strong>${x.value}</strong><span>${x.label}</span></div><form method="post" action="${base}/extras/${x.id}/delete" data-confirm="Remove ${x.label}?"><button class="btn small danger">Remove</button></form></li>`)}</ul>`}
-    <details><summary>Add an extra detail</summary><form method="post" action="${base}/extras" class="row filters">${field('What is it?', input('label', '', 'required maxlength="60" placeholder="For example, Job"'))}${field('Detail', input('value', '', 'required maxlength="300"'))}<button class="btn">Add</button></form></details></section>
+    <details><summary>Add an extra detail</summary><form method="post" action="${base}/extras" class="row filters">${once()}${field('What is it?', input('label', '', 'required maxlength="60" placeholder="For example, Job"'))}${field('Detail', input('value', '', 'required maxlength="300"'))}<button class="btn">Add</button></form></details></section>
     <h2>Attendance history</h2><details><summary>Show ${hist.length} records</summary>${historyTable(hist)}</details>
-    ${c.active ? html`<div class="after"><form method="post" action="${base}/password" data-confirm="Give ${c.name} a new temporary password? Their old one stops working."><button class="btn">Give a new password</button></form>
+    ${c.active ? html`<div class="after"><form method="post" action="${base}/password" data-confirm="Give ${c.name} a new temporary password? Their old one stops working.">${once()}<button class="btn">Give a new password</button></form>
     </div><details><summary>Completed or left NCC</summary><form method="post" action="${base}/end" class="row filters" data-confirm="Move ${c.name} to Previous cadets? They can no longer log in. All records are kept, and you can undo this.">${field('What happened', select('why', OUTCOMES, 'left'))}${field('Date', input('on', today(), `type="date" max="${today()}" required`))}<button class="btn">Move to Previous cadets</button></form><p class="muted">For a whole batch, use <a href="/ano/previous/complete?batch=${c.batch}">Complete a batch</a>.</p></details>`
       : html`<div class="after"><form method="post" action="${base}/return"><button class="btn">Make current again</button></form></div>`}`,
   }));
@@ -306,7 +330,7 @@ r.get('/:id/edit', (req, res) => {
 });
 r.post('/:id/edit', (req, res) => {
   const old = find(req);
-  const c = readCadet(req.body);
+  const c = readCadet(untouched(req.body, boxes(old)));
   tx(() => {
     if (c.reg_no) freeNumber(c.reg_no, old.id);
     run(`UPDATE cadets SET ${COLS.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, ...COLS.map((k) => c[k]), old.id);
@@ -316,10 +340,11 @@ r.post('/:id/edit', (req, res) => {
 });
 r.post('/:id/earlier', (req, res) => {
   const c = find(req);
+  const b = untouched(req.body, paperTotals(c.id));
   tx(() => {
     for (const y of [1, 2, 3]) {
       run('INSERT INTO earlier_totals VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET parades = excluded.parades, events = excluded.events',
-        c.id, y, int(req.body[`p${y}`], 'Parades', 0, 500), int(req.body[`e${y}`], 'Events', 0, 500));
+        c.id, y, int(b[`p${y}`], 'Parades', 0, 500), int(b[`e${y}`], 'Events', 0, 500));
     }
   });
   res.done(`/ano/cadets/${c.id}`, 'Totals saved.');
@@ -416,7 +441,7 @@ r.post('/:id/certificate', (req, res) => {
 });
 r.post('/:id/achievements', (req, res) => {
   const c = find(req);
-  run('INSERT INTO achievements (cadet_id, title, year) VALUES (?,?,?)', c.id, need(req.body.title, 'The achievement', 150), str(req.body.year) ? int(req.body.year, 'The year', 2000, 2100) : null);
+  run('INSERT INTO achievements (cadet_id, title, year) VALUES (?,?,?)', c.id, need(req.body.title, 'The achievement', 150), str(req.body.year) ? int(req.body.year, 'The year', 2000, Number(today().slice(0, 4))) : null);
   res.done(`/ano/cadets/${c.id}#achievements`, 'Achievement added.');
 });
 r.post('/:id/extras', (req, res) => {
