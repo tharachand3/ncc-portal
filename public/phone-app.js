@@ -22,6 +22,7 @@ let asking = false;
 let sure = null;
 addEventListener('submit', async (e) => {
   const { target: form, submitter } = e;
+  if (form.method !== 'post' && !navigator.onLine) { e.preventDefault(); e.stopImmediatePropagation(); return look(); } // a filter, which works like a link
   if (form === sure || form.method !== 'post' || !form.requestSubmit) return;
   e.preventDefault();
   e.stopImmediatePropagation();
