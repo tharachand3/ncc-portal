@@ -33,12 +33,11 @@ export function readNumber(v, division) {
   return reg;
 }
 function readCadet(b) {
-  const reg = readNumber(b.reg_no);
-  const guess = (reg || '').match(/^[A-Z]{2}(\d{4})(SD|SW)/) || [];
+  const guess = (readNumber(b.reg_no) || '').match(/^[A-Z]{2}(\d{4})(SD|SW)/) || [];
   const dob = str(b.dob);
+  const division = oneOf(str(b.division).toUpperCase() || guess[2] || '', ['SD', 'SW'], 'division (SD or SW)');
   return {
-    reg_no: reg, name: need(b.name, 'The name', 100),
-    division: oneOf(str(b.division).toUpperCase() || guess[2] || '', ['SD', 'SW'], 'division (SD or SW)'),
+    reg_no: readNumber(b.reg_no, division), name: need(b.name, 'The name', 100), division,
     batch: int(str(b.batch) || guess[1] || '', 'The batch year', 2000, 2100),
     rank: oneOf((str(b.rank) || 'CDT').toUpperCase().replace(/\.$/, ''), RANKS, `rank (${RANKS.join(', ')})`),
     dob: dob ? date(dob, 'Date of birth') : null,
@@ -140,8 +139,8 @@ const cadetForm = (c, button, back) => html`<form method="post" class="stack">
   ${field('Address', html`<textarea name="address" rows="2" maxlength="500">${c.address}</textarea>`)}
   ${field('Private notes', html`<textarea name="notes" rows="2" maxlength="2000">${c.notes}</textarea>`, 'Only the ANO sees these.')}
   <div class="actions"><button class="btn primary">${button}</button><a class="btn" href="${back}">Discard</a></div></form>`;
-r.get('/logins', (_req, res) => res.redirect('/ano/cadets')); // the page with new passwords was opened again
 
+r.get('/logins', (_req, res) => res.redirect('/ano/cadets')); // the page with new passwords was opened again
 r.post('/logins', async (req, res) => {
   const list = all('SELECT id, name, COALESCE(reg_no, temp_id) login FROM cadets c WHERE active = 1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.cadet_id = c.id) ORDER BY division, batch DESC, name LIMIT 200');
   if (!list.length) return res.done('/ano/cadets', 'Every cadet already has a login.');
