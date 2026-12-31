@@ -29,21 +29,14 @@ export function oneOf(v, list, label) {
   if (!list.includes(v)) throw new Oops(`Choose a valid ${label}.`);
   return v;
 }
-/** `chosen` is used for an item that exists already, see editCadets. */
-export function readAudience(b, chosen = ids(b.cadets)) {
+export function readAudience(b) {
   const selected = b.selected_only === '1';
-  const cadets = selected ? chosen : [];
+  const cadets = selected ? ids(b.cadets) : [];
   if (selected && !cadets.length) throw new Oops('Choose at least one cadet, or pick whole batches.');
   return {
     selected: selected ? 1 : 0, cadets,
     batches: selected ? '' : ids(b.batches).join(','),
     division: selected ? '' : oneOf(b.division ?? '', ['', 'SD', 'SW'], 'division'),
   };
-}
-/** The cadets an item is kept for after an edit. The page lists only current cadets, so those who have left stay on it untouched. */
-export function editCadets(b, now, listed) {
-  const mine = ids(b.cadets);
-  const removed = new Set(listed.filter((c) => !mine.includes(c)));
-  return [...new Set([...now.filter((c) => !removed.has(c)), ...mine])];
 }
 export const readBatches = (b) => ids(b.batches).join(',');

@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import { all, get, run, tx, settings, pointKinds } from '../db.js';
 import { html, raw } from '../html.js';
-import { page, field, input, select, empty, who, audience, agenda, dayBlock, slot, stripes, tone, plural, Oops } from '../layout.js';
-import { str, need, int, date, times, readAudience, editCadets, arr } from '../forms.js';
+import { page, field, input, select, empty, who, audience, audienceBoxes, agenda, dayBlock, slot, stripes, tone, plural, Oops } from '../layout.js';
+import { str, need, int, date, times, readAudience, arr } from '../forms.js';
 import { today, addDays, daysInclusive, weekday, fDay, fDate, fMonth, fSpan, classesFor, isDate, isMonth, fullDate } from '../dates.js';
 import { batches, audienceCadets, campsOn } from '../rules.js';
 import { may } from '../auth.js';
 import plan, { semester } from './plan.js';
 import { dated, campsOnDay, monthCard, legend, linksFor } from '../calendar.js';
 import { calendarPage, viewTabs } from './calendar.js';
+import { once, opened, untouched } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -36,7 +37,9 @@ const setCadets = (id, list) => {
   for (const c of list) if (get('SELECT 1 FROM cadets WHERE id = ?', c)) run('INSERT INTO activity_cadets VALUES (?,?)', id, c);
 };
 
-const cadetsOf = (id) => all('SELECT j.cadet_id id, c.active FROM activity_cadets j JOIN cadets c ON c.id = j.cadet_id WHERE j.activity_id = ?', id);
+const cadetsOf = (id) => all('SELECT cadet_id id FROM activity_cadets WHERE activity_id = ? ORDER BY cadet_id', id).map((x) => x.id);
+/** What the boxes of the Edit page hold. */
+const boxes = (a) => ({ title: a.title, kind: a.point_id || a.kind, date: a.date, start: a.start, end: a.end, units: a.units, venue: a.venue, notes: a.notes, ...audienceBoxes(a, cadetsOf(a.id)) });
 /** The month grid and list, shared with the cadet's schedule page. `cadet` is whose page it is, `to` where the small calendar leads. */
 export function monthView(req, items, base, link, to, cadet = null) {
   const m = isMonth(req.query.month) ? req.query.month : today().slice(0, 7);
@@ -110,7 +113,7 @@ r.get('/new', add, (req, res) => {
   const days = Array.from({ length: n }, (_, i) => addDays(from, i));
   res.send(page(req, {
     title,
-    body: html`<form method="post" action="/ano/schedule" class="stack">${!event && html`<input type="hidden" name="kind" value="parade">`}
+    body: html`<form method="post" action="/ano/schedule" class="stack">${once()}${!event && html`<input type="hidden" name="kind" value="parade">`}
     <div class="row">${event && field('Points as', select('kind', eventKinds()), req.user.role === 'ano' && html`<a href="/ano/settings">Create a new kind of points</a>`)}${field('Title', input('title', event ? '' : 'Parade', 'required maxlength="100"'))}${field('Place', input('venue', '', 'maxlength="100"'))}</div>
     <fieldset><legend>Days and times</legend><p class="muted">Untick any day you want to skip.</p>
     <table class="days stackable"><thead><tr><th>Day</th><th>Start</th><th>End</th><th class="js">Quick set</th></tr></thead><tbody>
@@ -146,26 +149,25 @@ r.post('/', add, (req, res) => {
 
 r.get('/:id/edit', add, (req, res) => {
   const a = find(req);
-  const picked = new Set(cadetsOf(a.id).map((x) => x.id));
+  const picked = new Set(cadetsOf(a.id));
   res.send(page(req, {
     title: `Edit ${a.kind === 'parade' ? 'parade' : 'event'}`,
     body: html`${a.cancelled ? html`<p class="error">This is cancelled. Cadets see it crossed out and it gives no points.</p>` : ''}
-    <form method="post" class="stack"><div class="row">${field('Title', input('title', a.title, 'required maxlength="100"'))}
+    <form method="post" class="stack">${opened(boxes(a))}<div class="row">${field('Title', input('title', a.title, 'required maxlength="100"'))}
     ${field('Points as', select('kind', [['parade', `Parade (${plural(settings().parade_points, 'point')})`], ...eventKinds(a.point_id)], a.point_id || a.kind))}</div>
     <div class="row">${field('Date', input('date', a.date, 'type="date" required'))}${field('Start', input('start', a.start, 'type="time" required'))}
     ${field('End', input('end', a.end, 'type="time" required'))}${field('Counts as', input('units', a.units, 'type="number" min="1" max="10" required'), 'Number of parades (2 to 6 is 2), or times counted for an event.')}</div>
     ${field('Place', input('venue', a.venue, 'maxlength="100"'))}${audience(a, batches(), picked)}
     ${field('Notes for cadets', html`<textarea name="notes" rows="2" maxlength="1000">${a.notes}</textarea>`)}
     <div class="actions"><button class="btn primary">Save changes</button><a class="btn" href="${month(a)}">Discard</a></div></form>
-    <div class="after"><form method="post" action="/ano/schedule/${a.id}/cancel"><button class="btn">${a.cancelled ? 'Put it back on the schedule' : 'Cancel it, but keep it on the schedule'}</button></form>
+    <div class="after"><form method="post" action="/ano/schedule/${a.id}/cancel"><input type="hidden" name="to" value="${a.cancelled ? 0 : 1}"><button class="btn">${a.cancelled ? 'Put it back on the schedule' : 'Cancel it, but keep it on the schedule'}</button></form>
     ${!a.marked_at && html`<form method="post" action="/ano/schedule/${a.id}/delete" data-confirm="Delete ${a.title} on ${fDate(a.date)}? This cannot be undone."><button class="btn danger">Delete</button></form>`}</div>`,
   }));
 });
 r.post('/:id/edit', add, (req, res) => {
   const a = find(req);
-  const b = req.body;
-  const had = cadetsOf(a.id);
-  const aud = readAudience(b, editCadets(b, had.map((x) => x.id), had.filter((x) => x.active).map((x) => x.id)));
+  const b = untouched(req.body, boxes(a));
+  const aud = readAudience(b);
   const d = date(b.date, 'The date');
   if (a.marked_at && d > today()) throw new Oops('Attendance is already taken, so the date cannot be in the future.');
   const [s, e] = times(b.start, b.end);
@@ -180,8 +182,10 @@ r.post('/:id/edit', add, (req, res) => {
 });
 r.post('/:id/cancel', add, (req, res) => {
   const a = find(req);
-  run('UPDATE activities SET cancelled = 1 - cancelled WHERE id = ?', a.id);
-  res.done(req.body.home && req.user.role === 'ano' ? '/ano' : month(a), a.cancelled ? `${a.title} is back on the schedule.` : `${a.title} is cancelled.`);
+  // The button says what it does. Turning it over instead would put a parade back when two people cancel it.
+  const to = ['0', '1'].includes(req.body.to) ? Number(req.body.to) : 1 - a.cancelled;
+  run('UPDATE activities SET cancelled = ? WHERE id = ?', to, a.id);
+  res.done(req.body.home && req.user.role === 'ano' ? '/ano' : month(a), !to ? `${a.title} is back on the schedule.` : `${a.title} is cancelled.`);
 });
 r.post('/:id/delete', add, (req, res) => {
   const a = find(req);
@@ -203,7 +207,7 @@ r.get('/:id/attendance', mark, (req, res) => {
     return g.length > 0 && html`<section class="roll" data-roll><div class="rollhead"><h2>${name}</h2><span data-count></span>
     <button type="button" class="btn small js" data-all="P">All present</button><button type="button" class="btn small js" data-all="A">All absent</button></div>
     <ol>${g.map((c) => html`<li data-name="${`${c.name} ${c.reg_no || ''}`.toLowerCase()}"><div><strong>${c.name}</strong><span>${c.rank}, ${c.reg_no || `batch ${c.batch}${c.course ? `, ${c.course}` : ''}`}</span>${away.has(c.id) && html`<span class="away">At ${away.get(c.id)}</span>`}</div>
-    <div class="marks" role="radiogroup" aria-label="${c.name}">${MARKS.map(([v, t]) => html`<label class="m${v}"><input type="radio" name="c${c.id}" value="${v}" ${shownMark(a, c, away) === v && raw('checked')}><span>${t}</span></label>`)}</div><input type="hidden" name="o${c.id}" value="${c.status || ''}|${shownMark(a, c, away)}"></li>`)}</ol></section>`;
+    <div class="marks" role="radiogroup" aria-label="${c.name}">${MARKS.map(([v, t]) => html`<label class="m${v}"><input type="radio" name="c${c.id}" value="${v}" ${shownMark(a, c, away) === v && raw('checked')}><span>${t}</span></label>`)}</div></li>`)}</ol></section>`;
   };
   res.send(page(req, {
     title: a.title === 'Parade' ? 'Attendance' : `Attendance: ${a.title}`,
@@ -212,7 +216,7 @@ r.get('/:id/attendance', mark, (req, res) => {
     ${future ? empty('You can take attendance on the day itself.') : !list.length ? empty('No cadets match who this is for. Edit it to change that.')
       : html`<p>${a.marked_at ? 'Already saved. Change what is wrong and save again.' : 'Everyone starts as present, and cadets at a camp start as OD (on duty). OD gives no parade points, because they get the points of their camp. Change only the others, then save.'}</p>
       <input class="find" type="search" data-rollfilter placeholder="Find by name or number" aria-label="Find by name or number">
-      <form method="post"><div class="rolls">${group('SD', 'Senior Division')}${group('SW', 'Senior Wing')}</div>
+      <form method="post">${opened(Object.fromEntries(list.map((c) => [`c${c.id}`, shownMark(a, c, away)])))}<div class="rolls">${group('SD', 'Senior Division')}${group('SW', 'Senior Wing')}</div>
       <div class="savebar"><span data-total>${list.length} cadets</span><button class="btn primary">Save attendance</button></div></form>`}`,
   }));
 });
@@ -221,16 +225,15 @@ r.post('/:id/attendance', mark, (req, res) => {
   if (a.date > today()) throw new Oops('You can take attendance on the day itself.');
   const list = audienceCadets(a.id);
   const n = { SD: [0, 0], SW: [0, 0] };
+  // Two people can take it together, one for SD and one for SW. A mark that nobody touched here stays as the other saved it.
+  const b = untouched(req.body, Object.fromEntries(list.filter((c) => c.status).map((c) => [`c${c.id}`, c.status])));
   let saved = 0;
   let kept = 0;
   tx(() => {
     for (const c of list) {
-      let v = req.body[`c${c.id}`];
+      const v = b[`c${c.id}`];
       if (!['P', 'A', 'OD'].includes(v)) continue;
-      // Two people can have this page open, one for SD and one for SW. The page also sends what it showed at the start, so
-      // a mark that nobody touched here does not undo a mark that someone else saved in the meantime.
-      const [before, shown] = String(req.body[`o${c.id}`] ?? '').split('|');
-      if (shown !== undefined && c.status && c.status !== before && v === shown && v !== c.status) { v = c.status; kept++; }
+      if (v !== req.body[`c${c.id}`]) kept++;
       run('INSERT INTO attendance VALUES (?,?,?) ON CONFLICT DO UPDATE SET status = excluded.status', a.id, c.id, v);
       saved++;
       n[c.division][1]++;

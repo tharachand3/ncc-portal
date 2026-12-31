@@ -118,16 +118,21 @@ export function who(a) {
   return a.batches ? `${div}, batch ${a.batches.split(',').join(', ')}` : `${div}, all batches`;
 }
 
+/** What the boxes of `audience` below hold, for `opened` and `untouched`. */
+export const audienceBoxes = (item, cadets) => ({ selected_only: item.selected_only ? 1 : 0, batches: (item.batches || '').split(',').filter(Boolean), division: item.division, cadets });
 /** Choose who something is for: whole batches, or named cadets. */
 export function audience(item, batchList, picked = new Set()) {
   const mine = (item.batches || '').split(',').filter(Boolean);
   const cadets = all('SELECT id, name, reg_no, batch, division FROM cadets WHERE active = 1 ORDER BY batch DESC, division, name');
+  // Only current cadets are listed. Those who have left since are sent back unseen, so an edit does not drop them.
+  const left = [...picked].filter((id) => !cadets.some((c) => c.id === id));
   return html`<fieldset data-audience><legend>Who is this for?</legend>
   <div class="row"><label class="check"><input type="radio" name="selected_only" value="0" ${!item.selected_only && raw('checked')}><span>Whole batches</span></label>
   <label class="check"><input type="radio" name="selected_only" value="1" ${item.selected_only && raw('checked')}><span>Selected cadets only</span></label></div>
   <div data-when="0" class="row"><div class="row">${[...new Set([...batchList, ...mine.map(Number)])].map((b) => check('batches', b, `Batch ${b}`, mine.includes(String(b))))}</div>
   ${select('division', DIVISIONS, item.division, 'aria-label="SD or SW"')}<small>Leave every batch unticked to include all of them.</small></div>
   <div data-when="1">${field('Find a cadet', html`<input type="search" data-filter="#picker" placeholder="Name, number or batch">`)}
-  <div class="picker" id="picker">${cadets.map((c) => check('cadets', c.id, html`${c.name} <small>${c.division}, ${c.batch}${c.reg_no && `, ${c.reg_no}`}</small>`, picked.has(c.id)))}</div></div>
+  <div class="picker" id="picker">${cadets.map((c) => check('cadets', c.id, html`${c.name} <small>${c.division}, ${c.batch}${c.reg_no && `, ${c.reg_no}`}</small>`, picked.has(c.id)))}</div>
+  ${left.length > 0 && html`<small>Also kept: ${plural(left.length, 'cadet')} who ${left.length === 1 ? 'has' : 'have'} left.</small>${left.map((id) => html`<input type="hidden" name="cadets" value="${id}">`)}`}</div>
   </fieldset>`;
 }
