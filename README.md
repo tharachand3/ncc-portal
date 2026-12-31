@@ -55,6 +55,10 @@ chooses a password. If the earlier ANO is not available, run `npm run create-ano
 Marks are P (present), A (absent) and OD (on duty, for example at a camp).
 OD does not lower the attendance percentage. It gives no parade points: the cadet gets the points of the camp instead.
 
+### On a phone, as an app
+Open `/app` on the portal. It shows how to put the portal on an Android phone or an iPhone, with its own icon and in full screen. It is the same website, so it is
+always the newest version and nobody has to update it. It needs internet, keeps no records on the phone, and says plainly when something could not be saved.
+
 Settings for the server (environment variables): `PORT`, `DATA_DIR`, `SETUP_KEY`, and `HTTPS=1` with `TRUST_PROXY=1`
 when it runs behind an https proxy. **Do not put real cadet data on a public site without https.**
 
@@ -85,5 +89,6 @@ week: Settings, **Backups**. The same page puts a copy back, also on a brand new
 ## Code
 - `src/rules.js`: points, training years and camps attended. Start here.
 - `src/db.js`: tables. `src/backups.js`: copies and going back to one. `src/routes/`: pages. `public/`: styles and small conveniences.
+- `public/sw.js`: the page shown without internet. `public/phone-app.js`: what the installed app does by itself. `src/routes/phone.js`: its name, icons and install steps.
 - `public/typed-dates.js`: reads typed dates. `src/calendar.js`: the calendar. `src/forecast.js`: attendance ahead. `src/pdf.js`: writes a table as a PDF.
 - `npm test` runs the tests. `docs/design.md` explains the decisions.

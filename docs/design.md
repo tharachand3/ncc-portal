@@ -66,6 +66,23 @@ A calmer, product-like look in place of the beret-green frame. Only `style.css` 
 - Only the day a copy was made counts as the last backup, not the day an old copy was downloaded.
 - What cannot be true is refused where it is typed: a year such as 0226, a batch that has not begun, a cadet born this year, a camp closed with no one ticked.
 
+## The portal as an app on a phone (31 December 2026)
+- It is the same website, installed from the browser (a "progressive web app"). A second app for Android would have to be kept in step with the
+  website, and a store app costs money and waits for a review at each change. This one is free and has nothing to update: every page comes from the server.
+- What a store app would add: a place in the store, and an install without steps on an iPhone. If the college wants that later, the same website can be wrapped for the store.
+- **No page and no record is kept on the phone.** Phones are shared, and a kept page would still be there after Log out. The price is that nothing
+  opens without internet. `public/sw.js` only shows a plain page then. It also cannot bring back an old version, because it holds none.
+- The app has no Reload, no loading line and, on an iPhone, no way back from a file. `public/phone-app.js` does those things. It is loaded only in the
+  installed app, so the website in a browser works as before.
+- Before a form is sent, the app asks `/health` whether the portal answers. If not, the page stays with everything typed on it and says that it is not saved.
+  Sending saves later by itself was the other choice, but then someone else could have changed the same record, and a save would look done when it was not.
+- Coming back to the app after ten minutes loads the page again, so yesterday's page is not read as today's and a new version comes in. Never when something is half typed,
+  never the page with new passwords, and only when the portal answers.
+- When the login ended while typing, the login is on that same page. It used to open a second tab, which an installed app does not have.
+- The icon is the portal's own three stripes, not the crest of the NCC or the college. The demo is called "NCC demo", so the two are never mixed up on one phone.
+- A change of the app's name or icon needs a yes from each person on Android, and a new install on an iPhone. So do not change them without a reason.
+- To take the file beside the pages away again, replace what `/sw.js` gives with one that unregisters itself. Only deleting it would leave it on phones for a while.
+
 ## Previous cadets and a new ANO (23 December 2026)
 - Cadets are never deleted. `active = 0` with `left_why` completed or left moves them to Previous cadets; it can be undone.
 - `final_rules` keeps the point values of the day they finished, so new rules in Settings never change an old total.
@@ -95,4 +112,4 @@ far below SQLite's limits. Query code is separate from pages so an app API can b
 - The login page says it is not an official website. That line goes only when the college approves.
 
 ## Not in this version
-MIS connection, mobile app, SMS or email alerts, Dean login, online document signing.
+MIS connection, an app in the Play Store or App Store, work without internet, SMS or email alerts, Dean login, online document signing.
