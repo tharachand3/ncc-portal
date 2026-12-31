@@ -1,5 +1,6 @@
 // Only for the portal opened from its icon on a phone. There is no address bar, no loading line, no Reload, and on an iPhone
 // no way back from a file, so the app does these things itself. A browser does not load this file.
+const wait = (yes) => document.documentElement.classList.toggle('going', yes);
 const line = Object.assign(document.createElement('p'), { className: 'error offline no-print', hidden: true });
 line.setAttribute('role', 'alert');
 document.querySelector('.side').append(line);
@@ -26,8 +27,10 @@ addEventListener('submit', async (e) => {
   e.stopImmediatePropagation();
   if (asking) return;
   asking = true;
+  wait(true);
   const there = await answers();
   asking = false;
+  wait(false);
   if (!there) return tell('Not saved. The portal cannot be reached. Keep this page open, and press the same button when the internet is back.');
   look();
   sure = form;
@@ -43,3 +46,8 @@ addEventListener('click', (e) => {
   e.stopImmediatePropagation();
   look();
 }, true);
+
+// A thin line at the top while the next page is on its way.
+addEventListener('click', (e) => { const a = e.target.closest?.('a[href]'); if (a && !e.defaultPrevented && !a.target && !('file' in a.dataset) && !a.getAttribute('href').startsWith('#')) wait(true); });
+addEventListener('submit', (e) => { if (!e.defaultPrevented) wait(true); });
+addEventListener('pageshow', () => wait(false));
