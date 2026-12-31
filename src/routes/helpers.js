@@ -13,6 +13,7 @@ export const TASKS = [['schedule', 'Add and change parades and events'], ['atten
 // Days after today, so 0 means today only.
 const SPANS = [[0, '1 day'], [1, '2 days'], [2, '3 days'], [6, '1 week'], [29, '1 month']];
 const label = (t) => TASKS.find(([k]) => k === t)?.[1];
+const work = (tasks) => tasks.split(',').map(label).join(', ').toLowerCase();
 
 r.get('/', (req, res) => {
   const now = today();
@@ -46,8 +47,9 @@ r.post('/', (req, res) => {
   const until = d === 'date' ? date(req.body.until, 'The last day') : addDays(today(), Number(d));
   if (until < today()) throw new Oops('The last day is already over.');
   if (until > addDays(today(), 366)) throw new Oops('Choose a last day within one year.');
+  const before = get('SELECT * FROM helpers WHERE cadet_id = ? AND until >= ?', c.id, today());
   run('INSERT INTO helpers VALUES (?,?,?) ON CONFLICT DO UPDATE SET tasks = excluded.tasks, until = excluded.until', c.id, tasks.join(','), until);
-  res.done('/ano/helpers', `${c.name} can help until ${fDate(until)}. They see the new pages in their own login.`);
+  res.done('/ano/helpers', `${c.name} can now ${work(tasks.join())}, until ${fDate(until)}.${before ? ` This takes the place of what they had before: ${work(before.tasks)}, until ${fDate(before.until)}.` : ' They see the new pages in their own login.'}`);
 });
 r.post('/:id/stop', (req, res) => {
   run('DELETE FROM helpers WHERE cadet_id = ?', Number(req.params.id));
