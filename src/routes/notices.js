@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { all, get, run, tx } from '../db.js';
 import { html } from '../html.js';
-import { page, field, input, check, tag, empty, who, audience, Oops } from '../layout.js';
-import { need, readAudience, editCadets } from '../forms.js';
+import { page, field, input, check, tag, empty, who, audience, audienceBoxes, Oops } from '../layout.js';
+import { need, readAudience } from '../forms.js';
 import { batches } from '../rules.js';
 import { today, fDate } from '../dates.js';
+import { once, opened, untouched } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -13,9 +14,11 @@ const find = (req) => {
   if (!a) throw new Oops('That announcement was not found.', 404);
   return a;
 };
-const form = (a, picked, button) => html`<form method="post" class="stack">${field('Title', input('title', a.title, 'required maxlength="120"'))}
+const cadetsOf = (id) => all('SELECT cadet_id id FROM announcement_cadets WHERE announcement_id = ? ORDER BY cadet_id', id).map((x) => x.id);
+const boxes = (a) => ({ title: a.title, body: a.body, pinned: a.pinned ? 1 : '', ...audienceBoxes(a, cadetsOf(a.id)) });
+const form = (a, button) => html`<form method="post" class="stack">${a.id ? opened(boxes(a)) : once()}${field('Title', input('title', a.title, 'required maxlength="120"'))}
   ${field('Message', html`<textarea name="body" rows="6" required maxlength="5000">${a.body}</textarea>`)}
-  ${audience(a, batches(), picked)}${check('pinned', '1', 'Keep at the top of the list', a.pinned)}
+  ${audience(a, batches(), new Set(a.id ? cadetsOf(a.id) : []))}${check('pinned', '1', 'Keep at the top of the list', a.pinned)}
   <div class="actions"><button class="btn primary">${button}</button><a class="btn" href="/ano/announcements">Discard</a></div></form>`;
 
 r.get('/', (req, res) => {
@@ -27,11 +30,9 @@ r.get('/', (req, res) => {
       : empty('No announcements yet. For a camp, use the Camps page so cadets can reply.'),
   }));
 });
-r.get('/new', (req, res) => res.send(page(req, { title: 'Write announcement', body: form({}, new Set(), 'Publish') })));
-const cadetsOf = (id) => all('SELECT j.cadet_id id, c.active FROM announcement_cadets j JOIN cadets c ON c.id = j.cadet_id WHERE j.announcement_id = ?', id);
+r.get('/new', (req, res) => res.send(page(req, { title: 'Write announcement', body: form({}, 'Publish') })));
 const save = (id, b) => tx(() => {
-  const had = cadetsOf(id);
-  const aud = readAudience(b, editCadets(b, had.map((x) => x.id), had.filter((x) => x.active).map((x) => x.id)));
+  const aud = readAudience(b);
   const v = [need(b.title, 'The title', 120), need(b.body, 'The message', 5000), b.pinned === '1' ? 1 : 0, aud.batches, aud.division, aud.selected];
   let key = id;
   if (id) run('UPDATE announcements SET title=?, body=?, pinned=?, batches=?, division=?, selected_only=? WHERE id=?', ...v, id);
@@ -41,8 +42,7 @@ const save = (id, b) => tx(() => {
 });
 r.post('/new', (req, res) => { save(null, req.body); res.done('/ano/announcements', 'Announcement published.'); });
 r.get('/:id/edit', (req, res) => {
-  const a = find(req);
-  res.send(page(req, { title: 'Edit announcement', body: form(a, new Set(cadetsOf(a.id).map((x) => x.id)), 'Save changes') }));
+  res.send(page(req, { title: 'Edit announcement', body: form(find(req), 'Save changes') }));
 });
-r.post('/:id/edit', (req, res) => { save(find(req).id, req.body); res.done('/ano/announcements', 'Changes saved.'); });
+r.post('/:id/edit', (req, res) => { const a = find(req); save(a.id, untouched(req.body, boxes(a))); res.done('/ano/announcements', 'Changes saved.'); });
 r.post('/:id/delete', (req, res) => { const a = find(req); run('DELETE FROM announcements WHERE id = ?', a.id); res.done('/ano/announcements', `${a.title} deleted.`); });
