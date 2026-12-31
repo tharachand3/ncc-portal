@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { all, get, run, tx } from '../db.js';
 import { html } from '../html.js';
 import { page, field, input, check, tag, empty, who, audience, Oops } from '../layout.js';
-import { need, readAudience } from '../forms.js';
+import { need, readAudience, editCadets } from '../forms.js';
 import { batches } from '../rules.js';
 import { today, fDate } from '../dates.js';
 
@@ -28,8 +28,10 @@ r.get('/', (req, res) => {
   }));
 });
 r.get('/new', (req, res) => res.send(page(req, { title: 'Write announcement', body: form({}, new Set(), 'Publish') })));
+const cadetsOf = (id) => all('SELECT j.cadet_id id, c.active FROM announcement_cadets j JOIN cadets c ON c.id = j.cadet_id WHERE j.announcement_id = ?', id);
 const save = (id, b) => tx(() => {
-  const aud = readAudience(b);
+  const had = cadetsOf(id);
+  const aud = readAudience(b, editCadets(b, had.map((x) => x.id), had.filter((x) => x.active).map((x) => x.id)));
   const v = [need(b.title, 'The title', 120), need(b.body, 'The message', 5000), b.pinned === '1' ? 1 : 0, aud.batches, aud.division, aud.selected];
   let key = id;
   if (id) run('UPDATE announcements SET title=?, body=?, pinned=?, batches=?, division=?, selected_only=? WHERE id=?', ...v, id);
@@ -40,7 +42,7 @@ const save = (id, b) => tx(() => {
 r.post('/new', (req, res) => { save(null, req.body); res.done('/ano/announcements', 'Announcement published.'); });
 r.get('/:id/edit', (req, res) => {
   const a = find(req);
-  res.send(page(req, { title: 'Edit announcement', body: form(a, new Set(all('SELECT cadet_id FROM announcement_cadets WHERE announcement_id = ?', a.id).map((x) => x.cadet_id)), 'Save changes') }));
+  res.send(page(req, { title: 'Edit announcement', body: form(a, new Set(cadetsOf(a.id).map((x) => x.id)), 'Save changes') }));
 });
 r.post('/:id/edit', (req, res) => { save(find(req).id, req.body); res.done('/ano/announcements', 'Changes saved.'); });
 r.post('/:id/delete', (req, res) => { const a = find(req); run('DELETE FROM announcements WHERE id = ?', a.id); res.done('/ano/announcements', `${a.title} deleted.`); });

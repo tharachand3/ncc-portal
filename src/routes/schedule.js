@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { all, get, run, tx, settings, pointKinds } from '../db.js';
 import { html, raw } from '../html.js';
 import { page, field, input, select, empty, who, audience, agenda, dayBlock, slot, stripes, tone, plural, Oops } from '../layout.js';
-import { str, need, int, date, times, readAudience, arr } from '../forms.js';
-import { today, addDays, daysInclusive, weekday, fDay, fDate, fMonth, fSpan, classesFor, isDate, isMonth } from '../dates.js';
+import { str, need, int, date, times, readAudience, editCadets, arr } from '../forms.js';
+import { today, addDays, daysInclusive, weekday, fDay, fDate, fMonth, fSpan, classesFor, isDate, isMonth, fullDate } from '../dates.js';
 import { batches, audienceCadets, campsOn } from '../rules.js';
 import { may } from '../auth.js';
 import plan, { semester } from './plan.js';
@@ -36,6 +36,7 @@ const setCadets = (id, list) => {
   for (const c of list) if (get('SELECT 1 FROM cadets WHERE id = ?', c)) run('INSERT INTO activity_cadets VALUES (?,?)', id, c);
 };
 
+const cadetsOf = (id) => all('SELECT j.cadet_id id, c.active FROM activity_cadets j JOIN cadets c ON c.id = j.cadet_id WHERE j.activity_id = ?', id);
 /** The month grid and list, shared with the cadet's schedule page. `cadet` is whose page it is, `to` where the small calendar leads. */
 export function monthView(req, items, base, link, to, cadet = null) {
   const m = isMonth(req.query.month) ? req.query.month : today().slice(0, 7);
@@ -145,7 +146,7 @@ r.post('/', add, (req, res) => {
 
 r.get('/:id/edit', add, (req, res) => {
   const a = find(req);
-  const picked = new Set(all('SELECT cadet_id FROM activity_cadets WHERE activity_id = ?', a.id).map((x) => x.cadet_id));
+  const picked = new Set(cadetsOf(a.id).map((x) => x.id));
   res.send(page(req, {
     title: `Edit ${a.kind === 'parade' ? 'parade' : 'event'}`,
     body: html`${a.cancelled ? html`<p class="error">This is cancelled. Cadets see it crossed out and it gives no points.</p>` : ''}
@@ -163,7 +164,8 @@ r.get('/:id/edit', add, (req, res) => {
 r.post('/:id/edit', add, (req, res) => {
   const a = find(req);
   const b = req.body;
-  const aud = readAudience(b);
+  const had = cadetsOf(a.id);
+  const aud = readAudience(b, editCadets(b, had.map((x) => x.id), had.filter((x) => x.active).map((x) => x.id)));
   const d = date(b.date, 'The date');
   if (a.marked_at && d > today()) throw new Oops('Attendance is already taken, so the date cannot be in the future.');
   const [s, e] = times(b.start, b.end);
