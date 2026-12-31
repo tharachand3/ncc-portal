@@ -15,6 +15,7 @@ import { calendarPage } from './calendar.js';
 import { homeCalendar, linksFor } from '../calendar.js';
 import { PIN_TEXT } from './camps.js';
 import { uploadPhotos, sniff, store, removeFiles, filePath, cleanName } from '../files.js';
+import { once, savedOnce } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -88,7 +89,7 @@ r.get('/camps', (req, res) => {
     <h2>Camps you attended</h2>${ribbons(recs)}
     ${recs.map((k) => { const ps = photos.filter((p) => p.record_id === k.id); return html`<section class="album"><h3>${k.name}</h3><p>${k.type_name}, ${k.points} points. ${fRange(k.start, k.end)}, ${daysInclusive(k.start, k.end)} days${k.place && `, ${k.place}`}.</p>
       ${ps.length > 0 && html`<ul class="photos">${ps.map((p) => html`<li><a href="/me/photos/${p.id}"><img src="/me/photos/${p.id}" alt="${p.caption || `Photo from ${k.name}`}" loading="lazy"></a><form method="post" action="/me/photos/${p.id}/delete" data-confirm="Delete this photo? This cannot be undone."><button class="linkish">Delete</button></form></li>`)}</ul>`}
-      <details><summary>Add photos</summary><form method="post" action="/me/camps/${k.id}/photos" enctype="multipart/form-data" class="stack narrow"><label class="field"><span>Photos</span><input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple required><small>Only you can see these. Up to 6 at a time, 8 MB each, 20 per camp.</small></label>
+      <details><summary>Add photos</summary><form method="post" action="/me/camps/${k.id}/photos" enctype="multipart/form-data" class="stack narrow">${once()}<label class="field"><span>Photos</span><input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple required><small>Only you can see these. Up to 6 at a time, 8 MB each, 20 per camp.</small></label>
       <button class="btn">Upload photos</button></form></details></section>`; })}`,
   }));
 });
@@ -103,7 +104,7 @@ r.post('/camps/:id', (req, res) => {
     ON CONFLICT DO UPDATE SET answer = excluded.answer, reason = excluded.reason, answered_at = excluded.answered_at`, k.id, req.me.id, answer, reason, new Date().toISOString());
   res.done('/me/camps', answer === 'yes' ? 'Saved: you are willing. The ANO makes the final selection.' : 'Saved: you are not willing.');
 });
-r.post('/camps/:rec/photos', uploadPhotos, (req, res) => {
+r.post('/camps/:rec/photos', uploadPhotos, savedOnce, (req, res) => {
   const rec = get('SELECT id FROM camp_records WHERE id = ? AND cadet_id = ?', Number(req.params.rec), req.me.id);
   if (!rec) throw new Oops('That camp was not found.', 404);
   if (!req.files?.length) throw new Oops('Choose at least one photo.');

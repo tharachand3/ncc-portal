@@ -12,6 +12,7 @@ import setup from './routes/setup.js';
 import ano from './routes/ano.js';
 import cadet from './routes/cadet.js';
 import { dailyCopy } from './routes/backups.js';
+import { savedOnce } from './saves.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 export const app = express();
@@ -64,6 +65,8 @@ app.use((req, res, next) => {
   };
   next();
 });
+
+app.use(savedOnce);
 
 app.use('/setup', setup);
 app.use(account);

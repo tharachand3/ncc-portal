@@ -13,6 +13,7 @@ import { hashPassword, tempPassword, setPassword } from '../auth.js';
 import { uploadDocs, uploadSheet, docAllowed, store, removeFiles, filePath, cleanName, sniff } from '../files.js';
 import { CERTS, CERT_CHOICES, OUTCOMES, readCert, endTraining, bringBack, achievements, extrasOf, addExtra, CAMPS } from '../past.js';
 import { sendBook, readRows } from '../excel.js';
+import { once, opened, savedOnce, showOnce, untouched } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -196,7 +197,7 @@ r.get('/import', (req, res) => { const past = req.query.past === '1'; res.send(p
   ${past && html`<input type="hidden" name="past" value="1">${field('Certificate for everyone', select('all', CERT_CHOICES, 'C certificate'), 'Used where the file has no certificate for a cadet.')}${field('Batch year (optional)', input('batch', '', 'type="number" min="2000" max="2100"'), 'Used where the file has no batch.')}${field('Completed on (optional)', input('on', '', `type="date" max="${today()}"`), 'Leave empty if you are not sure, or if the file has several batches.')}`}
   <button class="btn primary">${past ? 'Add to Previous cadets' : 'Import cadets'}</button></form>`,
 })); });
-r.post('/import', uploadSheet, async (req, res) => {
+r.post('/import', uploadSheet, savedOnce, async (req, res) => {
   if (!req.file || sniff(req.file.buffer) !== 'office') throw new Oops('Choose an Excel file ending in .xlsx.');
   const rows = await readRows(req.file.buffer, SHEET);
   if (!rows.length) throw new Oops('No cadets were found. Keep the heading row from the template and add cadets below it.');
@@ -343,7 +344,7 @@ r.post('/:id/camps/:rec/delete', (req, res) => {
   removeFiles(files);
   res.done(`/ano/cadets/${c.id}`, 'Camp removed.');
 });
-r.post('/:id/documents', uploadDocs, (req, res) => {
+r.post('/:id/documents', uploadDocs, savedOnce, (req, res) => {
   const c = find(req);
   const title = need(req.body.title, 'The document name', 80);
   if (!req.files?.length) throw new Oops('Choose at least one file.');

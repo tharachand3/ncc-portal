@@ -6,6 +6,7 @@ import { page, field, input, audience, tone, plural, Oops } from '../layout.js';
 import { str, need, date, times, readAudience, arr } from '../forms.js';
 import { batches } from '../rules.js';
 import { today, addDays, weekday, fMonth, fDay, classesFor } from '../dates.js';
+import { once } from '../saves.js';
 
 const r = Router();
 export default r;
@@ -44,7 +45,7 @@ r.get('/', (req, res) => {
     title: 'Plan parades',
     body: html`<div class="tabs"><a href="?sem=${s.prev}">Earlier semester</a><a href="?sem=${s.key}" aria-current="page">${s.name}</a><a href="?sem=${s.next}">Next semester</a></div>
     <noscript><p class="error">This page needs JavaScript. Use <a href="/ano/schedule/new">the simple page</a> instead.</p></noscript>
-    <form method="post" action="/ano/schedule/plan" data-plan data-year="${s.year}" data-from="${s.from}" data-to="${s.to}" data-already="${already}" data-target="${target}">
+    <form method="post" action="/ano/schedule/plan" data-plan data-year="${s.year}" data-from="${s.from}" data-to="${s.to}" data-already="${already}" data-target="${target}">${once()}
     <div class="planbar"><fieldset class="mode"><legend>Usual time</legend><label><input type="radio" name="mode" value="16:00" checked><span>4 to 6</span></label><label><input type="radio" name="mode" value="14:00"><span>2 to 6</span></label></fieldset>
     <div class="field typed"><label for="typed">Type dates and press Enter</label><div class="row"><input id="typed" autocomplete="off" placeholder="8 aug, 12 aug 2-6, 15 to 20 aug" aria-describedby="typedhelp"><button type="button" class="btn" data-addtyped>Add</button></div>
     <small id="typedhelp" data-typedhelp role="status">Add 2-6 or 4-6 after a date to change only that day. Or tap days below: once to add, again to change the time, again to remove. 2 to 6 counts as 2 parades.</small></div></div>
@@ -64,8 +65,8 @@ r.post('/', (req, res) => {
   let added = 0; let same = 0; let firstDay = '9999';
   tx(() => {
     for (const p of list) {
-      const [d, st] = String(p).split('|');
-      date(d, 'Each day');
+      const [day, st] = String(p).split('|');
+      const d = date(day, 'Each day');
       const [s, e] = times(st, '18:00');
       if (d < firstDay) firstDay = d;
       if (!aud.selected && get("SELECT 1 FROM activities WHERE kind = 'parade' AND cancelled = 0 AND selected_only = 0 AND date = ? AND start = ? AND batches = ? AND division = ?", d, s, aud.batches, aud.division)) { same++; continue; }
