@@ -178,13 +178,13 @@ test('a new ANO takes over and the earlier login closes only when they start', a
   const before = db.get('SELECT COUNT(*) n FROM cadets').n;
   assert.equal((await sir.post('/ano/handover', { username: 'newano', password: 'wrong-password' })).status, 400);
   assert.equal((await sir.post('/ano/handover', { username: a.reg_no, password: PW })).status, 400);
-  const temp = /<code>([^<]+)/.exec(await (await sir.post('/ano/handover', { username: 'newano', password: PW })).text())[1];
+  const temp = /<code>([^<]+)/.exec(await sir.next(await sir.post('/ano/handover', { username: 'newano', password: PW })))[1];
   assert.equal((await sir.get('/ano')).status, 200);
   assert.match(await sir.text('/ano/handover'), /Waiting for <strong>newano/);
   await sir.post('/ano/handover/cancel');
   assert.equal((await visitor('newano', temp)).login.status, 401);
 
-  const temp2 = /<code>([^<]+)/.exec(await (await sir.post('/ano/handover', { username: 'newano', password: PW })).text())[1];
+  const temp2 = /<code>([^<]+)/.exec(await sir.next(await sir.post('/ano/handover', { username: 'newano', password: PW })))[1];
   const next = await visitor('newano', temp2);
   assert.equal((await next.get('/ano')).headers.get('location'), '/password');
   assert.equal((await sir.get('/ano')).status, 200, 'the earlier ANO still works until then');

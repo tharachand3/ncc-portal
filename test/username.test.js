@@ -50,8 +50,8 @@ test('it needs the password, with the same limit on wrong tries, and only the AN
   const c = cadet();
   const k = await visitor(c.reg_no);
   assert.equal((await k.get('/ano/username')).headers.get('location'), '/');
-  assert.equal((await k.post('/ano/username', { username: 'boss', password: PW })).headers.get('location'), '/');
-  assert.equal((await (await visitor()).post('/ano/username', { username: 'boss', password: PW })).headers.get('location'), '/login');
+  assert.equal((await k.post('/ano/username', { username: 'boss', password: PW })).status, 403);
+  assert.equal((await (await visitor()).post('/ano/username', { username: 'boss', password: PW })).status, 401);
   const v = await visitor('sir');
   for (let i = 0; i < 8; i++) assert.match(await (await v.post('/ano/username', { username: 'boss', password: 'wrong' })).text(), /Your password is not right/);
   assert.equal((await v.post('/ano/username', { username: 'boss', password: PW })).status, 429);

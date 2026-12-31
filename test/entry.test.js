@@ -40,7 +40,7 @@ test('names sheet: add without numbers, replace a dropout, then add numbers', as
   await sheet({ SD: [{ ...a, drop: 1 }, b, { name: 'Chandru M' }], SW: [d] });
   assert.deepEqual(list().map((c) => c.name), ['Bala S', 'Devi R', 'Chandru M']);
 
-  const made = await (await sir.post('/ano/cadets/logins')).text();
+  const made = await sir.next(await sir.post('/ano/cadets/logins'));
   const temp = made.match(/Bala S<\/td><td><small[^>]*>Username<\/small>([^<]+)<\/td><td><small[^>]*>Temporary password<\/small><code>([^<]+)/);
   assert.equal(temp[1], b.temp_id);
   const c = list()[2];
@@ -83,14 +83,14 @@ test('a helper can do only the work given, only until the date, and it is listed
   await sir.post('/ano/helpers', { cadet: c.id, tasks: ['schedule'], days: 6 });
   assert.deepEqual(await can(), { schedule: true, attendance: false, names: false });
   assert.equal((await v.get(`/ano/schedule/${act}/Attendance/`)).status, 302);
-  assert.equal((await v.post(pages.attendance, { [`c${c.id}`]: 'P' })).headers.get('location'), '/');
+  assert.equal((await v.post(pages.attendance, { [`c${c.id}`]: 'P' })).status, 403);
   assert.equal(db.get('SELECT 1 FROM attendance WHERE activity_id = ?', act), undefined);
   await v.post('/ano/schedule/plan', { p: `${day(9)}|16:00`, title: 'By helper', selected_only: 0, division: '' });
   assert.ok((await sir.text('/ano/helpers')).includes('Cuo One: 1 parade added.'));
   await sir.post('/ano/helpers', { cadet: c.id, tasks: ['attendance', 'names'], days: 0 });
   assert.deepEqual(await can(), { schedule: false, attendance: true, names: true });
   for (const u of ['/ano', '/ano/cadets', `/ano/cadets/${c.id}`, '/ano/helpers', '/ano/settings', '/ano/ranks', '/ano/register', '/ano/cadets/template.xlsx', '/ano/camps', '/ano/announcements']) assert.equal((await v.get(u)).status, 302, u);
-  assert.equal((await v.post('/ano/helpers', { cadet: c.id, tasks: 'schedule', days: 29 })).headers.get('location'), '/');
+  assert.equal((await v.post('/ano/helpers', { cadet: c.id, tasks: 'schedule', days: 29 })).status, 403);
   const row = db.get('SELECT * FROM cadets WHERE batch = ? AND active = 1 AND division = ?', batch, 'SD');
   await sheet({ SD: [{ ...row, drop: 1 }], SW: [] }, v);
   assert.equal(rules.cadetById(row.id).active, 1, 'only the ANO can drop a cadet');

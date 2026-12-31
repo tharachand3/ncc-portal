@@ -43,8 +43,8 @@ test('wide tables move sideways under the name of the cadet', async () => {
 
 test('the page of new logins says where to log in, and what is what on a phone', async () => {
   const v = await visitor('sir');
-  const page = await (await v.post('/ano/cadets/new', { name: 'New One', division: 'SD', batch: 2029, rank: 'CDT' })).text();
+  const page = await v.next(await v.post('/ano/cadets/new', { name: 'New One', division: 'SD', batch: 2023, rank: 'CDT' }));
   assert.ok(page.includes(`Cadets log in at <strong>${new URL(base).host}</strong>`));
-  assert.match(page, /<small class="small-only">Username<\/small>NCC2029-001<\/td>/);
+  assert.match(page, /<small class="small-only">Username<\/small>NCC2023-001<\/td>/);
   assert.match(page, /<small class="small-only">Temporary password<\/small><code>[a-z0-9-]+<\/code>/);
 });

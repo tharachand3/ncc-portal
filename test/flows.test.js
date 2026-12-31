@@ -108,8 +108,8 @@ test('Excel import reads the template, reports problems, and imports all or noth
   assert.equal(db.get("SELECT 1 FROM cadets WHERE name = 'Import One'"), undefined);
   put(3, { 'Regimental Number': 'TN2025SDIA9002' });
   const ok = await send();
-  assert.equal(ok.status, 200);
-  const temp = (await ok.text()).match(/<code>([^<]+)<\/code>/)[1];
+  assert.equal(ok.status, 303);
+  const temp = (await sir.next(ok)).match(/<code>([^<]+)<\/code>/)[1];
   const c = db.get("SELECT * FROM cadets WHERE name = 'Import One'");
   assert.deepEqual([c.division, c.batch, c.dob, rules.pointsOf(c.id).total], ['SW', 2025, '2006-08-05', 37]);
   assert.equal((await visitor(c.reg_no, temp)).login.status, 303);

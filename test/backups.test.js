@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import JSZip from 'jszip';
-import { db, cadet, visitor, stop, PW } from './helper.js';
+import { db, dates, base, cadet, visitor, stop, PW } from './helper.js';
 import { list, folder, problemWith } from '../src/backups.js';
 import http from 'node:http';
 import { restart } from '../src/routes/backups.js';
@@ -109,6 +109,50 @@ test('an update copies the records first and keeps them, and so does going back 
     assert.equal(kinds().filter((k) => k === 'update').length, copies, version);
   }
   assert.equal(kinds().filter((k) => k === 'daily').length, 1); // one a day, however often it starts
+});
+
+test('downloading an old copy does not count as this week’s backup', async () => {
+  const sir = await visitor('sir');
+  db.setMeta('downloaded_on', dates.addDays(dates.today(), -20));
+  await sir.post('/ano/backups');
+  const made = list()[0];
+  const old = made.id.replace(/^\d{4}-\d\d-\d\d/, dates.addDays(dates.today(), -12));
+  fs.renameSync(folder(made), path.join(path.dirname(folder(made)), old));
+  await (await sir.get(`/ano/backups/${old}/download`)).arrayBuffer();
+  assert.match(await sir.text('/ano'), /The last one is 12 days old/);
+  await (await sir.get('/ano/backups/download')).arrayBuffer();
+  assert.doesNotMatch(await sir.text('/ano'), /Download a backup/);
+});
+test('a copy that is still being downloaded is not cleared away by newer ones', async () => {
+  const sir = await visitor('sir');
+  const c = cadet();
+  for (let i = 0; i < 3; i++) await sir.post(`/ano/cadets/${c.id}/documents`, upload({ title: `Big ${i}` }, 'files', Buffer.concat([JPG, Buffer.alloc(9 * 1024 * 1024, i)])));
+  const slow = await sir.get('/ano/backups/download'); // the answer has begun, but most of it is not read yet
+  for (let i = 0; i < 3; i++) await (await sir.get('/ano/backups/download')).arrayBuffer();
+  const zip = await JSZip.loadAsync(Buffer.from(await slow.arrayBuffer()));
+  assert.ok(zip.file('ncc.db'));
+  await (await sir.get('/ano/backups/download')).arrayBuffer();
+  assert.ok(list().filter((b) => b.kind === 'download').length <= 3);
+});
+test('going back to a copy also finishes when the phone loses the network half way', async () => {
+  const sir = await visitor('sir');
+  await sir.post('/ano/backups');
+  const copy = list()[0];
+  const before = restarts;
+  const login = sir.login.headers.getSetCookie().findLast((x) => x.startsWith('ncc_session=')).split(';')[0];
+  const body = new URLSearchParams({ password: PW }).toString();
+  await new Promise((ok) => {
+    const req = http.request(`${base}/ano/backups/${copy.id}/restore`, { method: 'POST', headers: { cookie: login, origin: base, 'content-type': 'application/x-www-form-urlencoded', 'content-length': body.length } });
+    req.on('error', () => {});
+    req.on('close', ok);
+    req.end(body);
+    setTimeout(() => req.destroy(), 30); // gone while the password is still being checked
+  });
+  await wait(3600);
+  const next = path.join(process.env.DATA_DIR, 'ncc-next.db');
+  assert.ok(fs.existsSync(next));
+  fs.rmSync(next);
+  assert.equal(restarts - before, 1, 'a copy that is ready is put in place at once, not at some later start');
 });
 
 test('a damaged, foreign or newer copy is refused, and cadets never see backups', async () => {

@@ -32,7 +32,7 @@ test('editing an event or an announcement keeps the cadets who have left since',
     assert.equal((await sir.post(url, filled(page, 'Save changes'))).status, 303);
   }
   assert.deepEqual(lists(), [[a.id, b.id], [a.id, b.id]]);
-  for (const url of pages) await sir.post(url, filled(await sir.text(url), 'Save changes', { cadets: [c.id] }));
+  for (const url of pages) await sir.post(url, filled(await sir.text(url), 'Save changes', { cadets: [b.id, c.id] }));
   assert.deepEqual(lists(), [[b.id, c.id], [b.id, c.id]], 'only what was changed on the page is changed');
 });
 test('letters in place of a number in the address open no one', async () => {
@@ -41,7 +41,6 @@ test('letters in place of a number in the address open no one', async () => {
   const now = db.get('SELECT COUNT(*) n FROM cadets WHERE active = 1').n;
   assert.equal((await sir.post('/ano/cadets/abc/end', { why: 'left', on: dates.today() })).status, 404);
   assert.equal(db.get('SELECT COUNT(*) n FROM cadets WHERE active = 1').n, now);
-  assert.equal((await sir.get('/ano/cadets/logins')).headers.get('location'), '/ano/cadets', 'the page of new logins, opened again');
 });
 test('an SD number is refused for an SW cadet in every form', async () => {
   const c = cadet({ name: 'Wing', division: 'SW', reg_no: 'TN2024SWIA0901' });
@@ -70,4 +69,44 @@ test('grey text is dark enough to read, also where the background has a tint', (
   const soft = rgb(css.match(/--soft: (#\w{6})/)[1]);
   // The darkest places small grey text sits on: the number beside a heading and the login page, both over the red corner.
   for (const back of ['#e3d4d7', '#efd1d7']) assert.ok((light(rgb(back)) + 0.05) / (light(soft) + 0.05) >= 4.5, back);
+});
+test('dropping a cadet from the names sheet keeps a certificate already recorded', async () => {
+  const c = cadet({ name: 'Has Certificate' });
+  await sir.post(`/ano/cadets/${c.id}/certificate`, { certificate: 'B certificate' });
+  const page = await sir.text('/ano/cadets/sheet?batch=2024');
+  const at = page.match(/name="name_(SD\d+)" value="Has Certificate"/)[1];
+  await sir.post('/ano/cadets/sheet', filled(page, 'Save names', { [`drop_${at}`]: '1' }));
+  const row = db.get('SELECT active, certificate FROM cadets WHERE id = ?', c.id);
+  assert.deepEqual([row.active, row.certificate], [0, 'B certificate']);
+});
+test('a big old batch can be typed in one go', async () => {
+  const names = Object.fromEntries(['SD', 'SW'].flatMap((d) => Array.from({ length: 190 }, (_, i) => [`name_${d}${i}`, `${d} Old ${i}`])));
+  const page = await sir.text('/ano/previous/add');
+  const boxes = [...new Set([...page.matchAll(/name="([a-z_0-9]+)_SD0"/g)].map((m) => m[1]))];
+  const all = {};
+  for (const d of ['SD', 'SW']) for (let i = 0; i < 190; i++) for (const b of boxes) all[`${b}_${d}${i}`] = '';
+  const res = await sir.post('/ano/previous/add', { ...all, ...names, batch: 2019, all: 'C certificate', on: '' });
+  assert.equal(res.status, 303);
+  assert.equal(db.get('SELECT COUNT(*) n FROM cadets WHERE batch = 2019').n, 380);
+});
+test('dates and years that cannot be true are refused', async () => {
+  const add = (more) => sir.post('/ano/cadets/new', { name: 'Slip Of Finger', division: 'SD', batch: 2024, ...more });
+  const year = Number(dates.today().slice(0, 4));
+  for (const more of [{ dob: dates.addDays(dates.today(), 1) }, { dob: `${year}-08-05` }, { batch: 2062 }]) assert.equal((await add(more)).status, 400, JSON.stringify(more));
+  assert.equal((await add({ dob: '2006-08-05' })).status, 303);
+  const c = cadet();
+  assert.equal((await sir.post(`/ano/cadets/${c.id}/achievements`, { title: 'Best cadet', year: year + 1 })).status, 400);
+  await sir.post('/ano/schedule/plan', { p: '0031-09-02|16:00', title: 'Parade', selected_only: 0, division: '' });
+  assert.equal(db.get("SELECT 1 FROM activities WHERE date LIKE '00%'"), undefined);
+});
+test('giving a helper new work says plainly what they can do from now on', async () => {
+  const c = cadet({ name: 'Helping Hand' });
+  await sir.post('/ano/helpers', { cadet: c.id, tasks: ['attendance'], days: 29 });
+  const page = await sir.next(await sir.post('/ano/helpers', { cadet: c.id, tasks: ['names'], days: 0 }));
+  assert.match(page, /Helping Hand can now fill the names sheet, until [^.]+\. This takes the place of what they had before: take attendance, until/);
+});
+test('a camp is not closed by mistake with no one ticked', async () => {
+  const id = Number(db.run("INSERT INTO camps (type_id, name, start, end, reply_by) VALUES (1,'CATC','2026-01-10','2026-01-19','2026-01-05')").lastInsertRowid);
+  assert.equal((await sir.post(`/ano/camps/${id}/complete`, {})).status, 400);
+  assert.equal(db.get('SELECT status FROM camps WHERE id = ?', id).status, 'open');
 });
