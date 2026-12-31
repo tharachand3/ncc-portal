@@ -51,3 +51,32 @@ addEventListener('click', (e) => {
 addEventListener('click', (e) => { const a = e.target.closest?.('a[href]'); if (a && !e.defaultPrevented && !a.target && !('file' in a.dataset) && !a.getAttribute('href').startsWith('#')) wait(true); });
 addEventListener('submit', (e) => { if (!e.defaultPrevented) wait(true); });
 addEventListener('pageshow', () => wait(false));
+
+// An iPhone opens a file inside the app with no button to come back. So a file goes to the share sheet, where it can be saved or sent.
+if (navigator.standalone) {
+  const ready = new WeakMap();
+  const give = async (a, file) => {
+    tell('');
+    if (!navigator.canShare?.({ files: [file] })) return tell('This iPhone cannot take the file from the app. Open the portal in Safari to download it.');
+    try { await navigator.share({ files: [file] }); ready.delete(a); } catch (e) {
+      if (e.name === 'AbortError') return; // the sheet was closed
+      ready.set(a, file); // the sheet opens only shortly after a tap, and this file took longer
+      tell('The file is ready. Tap the same button once more.');
+    }
+  };
+  addEventListener('click', async (e) => {
+    const a = e.target.closest?.('a[data-file]');
+    if (!a || e.defaultPrevented) return;
+    e.preventDefault();
+    if (ready.has(a)) return give(a, ready.get(a));
+    wait(true);
+    try {
+      const res = await fetch(a.href);
+      const type = res.headers.get('content-type') || '';
+      if (!res.ok || type.startsWith('text/html')) return location.assign(a.href); // the login ended, or the page has something to say
+      const said = res.headers.get('content-disposition') || '';
+      const name = said.match(/filename\*=UTF-8''([^;]+)/i)?.[1] || said.match(/filename="?([^";]+)/i)?.[1] || `photo.${type.split('/')[1]}`;
+      await give(a, new File([await res.blob()], decodeURIComponent(name), { type }));
+    } catch { tell('The file could not be fetched. Try again when the internet is back.'); } finally { wait(false); }
+  });
+}
