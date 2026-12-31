@@ -2,10 +2,18 @@ import { TIME_ZONE } from './config.js';
 
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
 
+/** A day from 1900 to 2100. Anything outside is a slip of the finger, and day sums go wrong at the ends of the calendar. */
 export function isDate(s) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false;
+  if (!/^(19\d\d|20\d\d|2100)-\d{2}-\d{2}$/.test(s || '')) return false;
   const d = new Date(s + 'T00:00:00Z');
   return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === s;
+}
+/** A date box where only "26" was typed for the year sends 0026. That is 2026, or 1998 for 98. */
+export function fullDate(v) {
+  const m = /^00(\d\d)(-\d\d-\d\d)$/.exec(v || '');
+  if (!m) return v;
+  const y = 2000 + Number(m[1]);
+  return `${y > Number(today().slice(0, 4)) + 10 ? y - 100 : y}${m[2]}`;
 }
 /** A month in the address, like 2026-12. Years outside 2000 to 2099 are not real here, and day sums go wrong at the ends of the calendar. */
 export const isMonth = (s) => /^20\d\d-(0[1-9]|1[0-2])$/.test(s || '');

@@ -90,7 +90,7 @@ r.get('/calendar', may('schedule', 'attendance'), (req, res) => calendarPage(req
 
 r.get('/new', add, (req, res) => {
   const kind = req.query.kind === 'event' ? 'event' : 'parade';
-  const { from, to } = req.query;
+  const [from, to] = [req.query.from, req.query.to].map(fullDate);
   const event = kind === 'event';
   const title = event ? 'Add event or duty' : 'Add parades';
   if (!isDate(from)) {
@@ -133,10 +133,10 @@ r.post('/', add, (req, res) => {
   if (!days.length) throw new Oops('Tick at least one day.');
   tx(() => {
     for (const d of days) {
-      date(d, 'Each day');
+      const on = date(d, 'Each day');
       const [s, e] = times(b[`start_${d}`], b[`end_${d}`]);
       const id = run(`INSERT INTO activities (kind, point_id, title, date, start, end, units, venue, notes, batches, division, selected_only)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, kind, point, title, d, s, e, kind === 'parade' ? classesFor(s, e) : 1,
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, kind, point, title, on, s, e, kind === 'parade' ? classesFor(s, e) : 1,
       str(b.venue, 100), str(b.notes, 1000), aud.batches, aud.division, aud.selected).lastInsertRowid;
       setCadets(id, aud.cadets);
     }

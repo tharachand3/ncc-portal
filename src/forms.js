@@ -1,6 +1,6 @@
 // Reading and checking form values.
 import { Oops } from './layout.js';
-import { isDate, isTime } from './dates.js';
+import { isDate, isTime, fullDate } from './dates.js';
 
 export const str = (v, max = 200) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max) : '');
 export const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -16,8 +16,9 @@ export function int(v, label, min, max) {
   return n;
 }
 export function date(v, label) {
-  if (!isDate(v)) throw new Oops(`${label} needs a valid date.`);
-  return v;
+  const day = fullDate(v);
+  if (!isDate(day)) throw new Oops(`${label} needs a valid date.`);
+  return day;
 }
 export function times(start, end) {
   if (!isTime(start) || !isTime(end)) throw new Oops('Enter both a start and an end time.');
