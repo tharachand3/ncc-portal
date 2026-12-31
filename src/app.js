@@ -49,7 +49,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-app.use(express.urlencoded({ extended: false, limit: '300kb', parameterLimit: 5000 }));
+app.use(express.urlencoded({ extended: false, limit: '1mb', parameterLimit: 20000 }));
 app.use((_req, _res, next) => { dailyCopy(); next(); });
 app.use(loadUser);
 app.use((req, res, next) => {
@@ -89,6 +89,7 @@ app.use((err, req, res, _next) => {
     msg = err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large. Reduce its size and try again.'
       : 'Too many files at once. Upload fewer and try again.';
   }
+  if (status === 413) msg = 'This is too much for one save, so nothing was saved. Go back, take half of it out and save it in two parts.';
   if (status >= 500) console.error(err);
   if (res.headersSent) return res.end();
   res.status(status).send(page(req, {
