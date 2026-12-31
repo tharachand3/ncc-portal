@@ -63,3 +63,11 @@ test('a year typed with two digits is this century, and an impossible year is re
   assert.equal(dates.fullDate('0098-03-04'), '1998-03-04', 'a date of birth');
   assert.match(await sir.text('/ano/schedule/new?from=0026-08-15'), /name="days" value="2026-08-15"/);
 });
+test('grey text is dark enough to read, also where the background has a tint', () => {
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const light = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const soft = rgb(css.match(/--soft: (#\w{6})/)[1]);
+  // The darkest places small grey text sits on: the number beside a heading and the login page, both over the red corner.
+  for (const back of ['#e3d4d7', '#efd1d7']) assert.ok((light(rgb(back)) + 0.05) / (light(soft) + 0.05) >= 4.5, back);
+});
