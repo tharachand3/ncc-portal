@@ -24,18 +24,18 @@ r.get('/', (req, res) => {
   const s = semester(req.query.sem);
   const have = new Map();
   let already = 0;
-  for (const a of all("SELECT * FROM activities WHERE kind = 'parade' AND cancelled = 0 AND date BETWEEN ? AND ? ORDER BY start", s.first, s.last)) { have.set(a.date, a); already += a.units; }
+  for (const a of all("SELECT * FROM activities WHERE kind = 'parade' AND cancelled = 0 AND date BETWEEN ? AND ? ORDER BY start", s.first, s.last)) { have.set(a.date, [...(have.get(a.date) || []), a]); already += a.units; }
   const month = (m) => {
     const first = `${s.year}-${pad(m)}-01`;
     const blanks = (weekday(first) + 6) % 7;
     const days = [];
     for (let d = first; Number(d.slice(5, 7)) === m; d = addDays(d, 1)) days.push(d);
-    const n = days.reduce((t, d) => t + (have.get(d)?.units || 0), 0);
+    const n = days.reduce((t, d) => t + (have.get(d) || []).reduce((x, a) => x + a.units, 0), 0);
     return html`<section class="mini"><h3>${fMonth(first)} <span data-had="${n}">${n ? plural(n, 'parade') : ''}</span></h3><div class="days7">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((x) => html`<b aria-hidden="true">${x}</b>`)}
     ${days.map((d, i) => {
-      const a = have.get(d);
+      const [a, ...rest] = have.get(d) || []; // a day can have two parades, such as one for each batch
       const cls = `${i === 0 ? `s${blanks}` : ''} ${d === today() ? 'now' : ''}`;
-      return a ? html`<a class="has ${tone(a)} ${cls}" href="/ano/schedule/${a.id}/edit" aria-label="${fDay(d)}, already on the schedule">${Number(d.slice(8))}<i>${short(a)}</i></a>`
+      return a ? html`<a class="has ${tone(a)} ${cls}" href="${rest.length ? `/ano/schedule?month=${d.slice(0, 7)}#a${a.id}` : `/ano/schedule/${a.id}/edit`}" aria-label="${fDay(d)}, ${rest.length ? `${rest.length + 1} parades` : 'already'} on the schedule">${Number(d.slice(8))}<i>${short(a)}</i>${rest.length > 0 && html`<em>+${rest.length}</em>`}</a>`
         : html`<button type="button" class="${cls}" data-day="${d}" aria-label="${fDay(d)}, no parade">${Number(d.slice(8))}<i></i></button>`;
     })}</div></section>`;
   };
