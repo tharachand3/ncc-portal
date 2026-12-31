@@ -16,8 +16,8 @@ db.run("INSERT INTO users (username, password_hash, role, must_change) VALUES ('
 let n = 0;
 export function cadet(over = {}) {
   n++;
-  const c = { reg_no: `TN2024SDIA${String(n).padStart(4, '0')}`, name: `Cadet ${n}`, division: 'SD', batch: 2024, ...over };
-  c.id = Number(db.run('INSERT INTO cadets (reg_no, name, division, batch) VALUES (?,?,?,?)', c.reg_no, c.name, c.division, c.batch).lastInsertRowid);
+  const c = { reg_no: `TN2024${over.division || 'SD'}IA${String(n).padStart(4, '0')}`, temp_id: `NCC2024-T${n}`, name: `Cadet ${n}`, division: 'SD', batch: 2024, ...over };
+  c.id = Number(db.run('INSERT INTO cadets (reg_no, temp_id, name, division, batch) VALUES (?,?,?,?,?)', c.reg_no, c.temp_id, c.name, c.division, c.batch).lastInsertRowid);
   db.run("INSERT INTO users (username, password_hash, role, cadet_id, must_change) VALUES (?,?,'cadet',?,0)", c.reg_no, hash, c.id);
   return c;
 }
@@ -36,7 +36,13 @@ export async function visitor(username, password = PW) {
   };
   const v = {
     get: (url) => go(url),
+    cookie: () => cookie,
     text: async (url) => (await go(url)).text(),
+    /** The page a save leads to, with its message. */
+    next: async (res) => {
+      const note = res.headers.getSetCookie().find((c) => c.startsWith('ncc_note='))?.split(';')[0];
+      return (await go(res.headers.get('location'), { headers: { cookie: [cookie, note].filter(Boolean).join('; ') } })).text();
+    },
     post: (url, data = {}, headers) => {
       if (data instanceof FormData) return go(url, { method: 'POST', body: data, headers });
       const body = new URLSearchParams();
