@@ -48,6 +48,7 @@ const loginPage = (req, error, username = '', later = null) => page(req, {
   ${later && html`<p>What you entered is not saved yet. Log in to save it.</p>`}
   ${loginBoxes(username, later)}
   <p class="muted">Forgot your password? Ask the ANO to give you a new one.</p>
+  <p class="get-app"><a href="/app">Put the portal on your phone</a></p>
   ${!DEMO && html`<p class="muted">For this unit's ANO and cadets. Not yet an official website of SASTRA or the NCC.</p>`}`,
 });
 r.get('/login', (req, res) => (req.user ? res.redirect('/') : res.send(loginPage(req))));

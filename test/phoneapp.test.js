@@ -1,6 +1,7 @@
 // The portal as an app on a phone: what a phone needs before it offers to install it.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { db, base, cadet, visitor, filled, stop } from './helper.js';
 
 after(stop);
@@ -61,4 +62,16 @@ test('a page opened again later may load itself again, but never the answer to a
   const page = await sir.next(await sir.post('/ano/cadets/new', filled(await sir.text('/ano/cadets/new'), 'Add cadet', { name: 'New One', batch: 2024 })));
   assert.match(page, /Temporary password/);
   assert.doesNotMatch(page, /data-again/);
+});
+
+test('the page with the steps opens without a login, and is easy to find until the portal is installed', async () => {
+  const nobody = await visitor();
+  const page = await nobody.text('/app');
+  assert.match(page, /<h1>Put the portal on your phone<\/h1>/);
+  for (const words of [/Android/, /Chrome/, /iPhone/, /Safari/, /Add to Home Screen/, /Open as Web App/, /Log out/]) assert.match(page, words);
+  assert.ok(page.includes(`${new URL(base).host}/app`), 'the address to open is written out');
+  assert.match(await nobody.text('/login'), /class="[^"]*get-app[^"]*"[^>]*>[\s\S]*?href="\/app"/);
+  for (const [who, home] of [['sir', '/ano'], [cadet().reg_no, '/me']]) assert.match(await (await visitor(who)).text(home), /<a class="get-app" href="\/app"/);
+  const css = fs.readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(display-mode: standalone\) \{[^}]*\.get-app[^}]*display: none/);
 });

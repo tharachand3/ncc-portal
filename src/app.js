@@ -9,7 +9,7 @@ import { page, Oops } from './layout.js';
 import { html } from './html.js';
 import account, { loginAgain } from './routes/account.js';
 import setup from './routes/setup.js';
-import phone from './routes/phone.js';
+import phone, { installPage } from './routes/phone.js';
 import ano from './routes/ano.js';
 import cadet from './routes/cadet.js';
 import { dailyCopy } from './routes/backups.js';
@@ -73,6 +73,7 @@ app.use((req, res, next) => {
 
 app.use(savedOnce);
 
+app.get('/app', installPage);
 app.use('/setup', setup);
 app.use(account);
 app.use('/ano', ano);

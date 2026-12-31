@@ -78,6 +78,8 @@ main { padding: 2rem 2.75rem 5rem; max-width: 100rem; min-width: 0; }
 .note, .error { padding: .75rem 1.1rem; border-radius: var(--cut); max-width: none; font-weight: 600; box-shadow: var(--raise); }
 .note { background: var(--good-bg); color: #0f5323; } .error { background: var(--bad-bg); color: var(--bad); } .error ul { margin: .3rem 0 0; font-weight: 400; }
 .empty { color: var(--soft); padding: .5rem 0; }
+/* The installed app does not need to be told how to install it */
+@media (display-mode: standalone) { .get-app { display: none !important; } }
 /* The installed app: a line under the menu when the portal cannot be reached, and a thin line while a page is on its way */
 .offline { flex-basis: 100%; margin: .6rem 0 .2rem; font-size: .95rem; }
 .going::before { content: ''; position: fixed; inset: 0 0 auto; height: 3px; z-index: 9; background: var(--focus); transform-origin: 0 0; animation: going 12s cubic-bezier(.1, .8, .2, 1) both; }
@@ -137,6 +139,7 @@ details { margin: .9rem 0; } summary { cursor: pointer; font-weight: 600; color:
 .spans :checked + span { background: var(--ink); border-color: var(--ink); color: rgb(255 255 255 / .72); box-shadow: var(--raise); } .spans :checked + span strong { color: #fff; } .spans :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 fieldset:has(.spans [value=date]:not(:checked)) > .field { display: none; }
 .steps { font-size: 1.1rem; line-height: 2; }
+.guide { display: grid; gap: .5rem; margin: .5rem 0; padding-left: 1.4rem; max-width: 40rem; } .guide strong { overflow-wrap: anywhere; }
 
 /* Day block and time marker: the two things to find first in any list */
 .day { flex: none; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: 0 .25rem; width: 4rem; padding: .3rem 0 .35rem; text-align: center; line-height: 1.15; background: #f2f2f4; border-radius: 12px; }

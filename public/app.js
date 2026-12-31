@@ -5,6 +5,12 @@ const version = new URL(import.meta.url).search;
 const { readDate, readParades, readCampDay, readCampDays, pretty } = await import(`./typed-dates.js${version}`);
 // Shows a plain page when the portal cannot be reached, and lets phones install the portal. Everything else works without it.
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
+// Chrome on Android can install it with one press. It says so with an event, and then the page with the steps shows its button.
+const offer = document.querySelector('[data-install]');
+if (offer) {
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer.hidden = false; offer.firstElementChild.onclick = () => { offer.hidden = true; e.prompt(); }; });
+  addEventListener('appinstalled', () => { offer.hidden = false; offer.textContent = 'Installed. From now on, open the portal from its icon.'; });
+}
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const on = (s, ev, fn) => $$(s).forEach((el) => el.addEventListener(ev, (e) => fn(el, e)));
 
