@@ -140,6 +140,7 @@ const cadetForm = (c, button, back) => html`<form method="post" class="stack">
   ${field('Address', html`<textarea name="address" rows="2" maxlength="500">${c.address}</textarea>`)}
   ${field('Private notes', html`<textarea name="notes" rows="2" maxlength="2000">${c.notes}</textarea>`, 'Only the ANO sees these.')}
   <div class="actions"><button class="btn primary">${button}</button><a class="btn" href="${back}">Discard</a></div></form>`;
+r.get('/logins', (_req, res) => res.redirect('/ano/cadets')); // the page with new passwords was opened again
 
 r.post('/logins', async (req, res) => {
   const list = all('SELECT id, name, COALESCE(reg_no, temp_id) login FROM cadets c WHERE active = 1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.cadet_id = c.id) ORDER BY division, batch DESC, name LIMIT 200');

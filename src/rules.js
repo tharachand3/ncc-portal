@@ -59,7 +59,7 @@ export function pointsFor({ batch, cadetId, activeOnly = false, asOf = today() }
   const where = ['1=1'];
   const p = [];
   if (batch) { where.push('c.batch = ?'); p.push(batch); }
-  if (cadetId) { where.push('c.id = ?'); p.push(cadetId); }
+  if (cadetId !== undefined) { where.push('c.id = ?'); p.push(cadetId); } // letters in the address come here as NaN and must match no one
   if (activeOnly) where.push('c.active = 1');
   const cond = where.join(' AND ');
   const cadets = all(`SELECT c.* FROM cadets c WHERE ${cond} ORDER BY c.division, c.name`, ...p);
