@@ -47,3 +47,16 @@ test('a long title that is cut in the middle of an emoji is saved and confirmed'
   assert.equal(db.get('SELECT title FROM activities ORDER BY id DESC').title, 'x'.repeat(99));
   assert.match(await sir.next(res), /added on/);
 });
+test('a name that nobody can see is a missing name', async () => {
+  const before = db.get('SELECT COUNT(*) n FROM cadets').n;
+  for (const name of ['\u200b', '\u200b \u2060', '\u00a0', '\u0007']) {
+    const res = await sir.post('/ano/cadets/new', { name, division: 'SD', batch: 2024 });
+    assert.equal(res.status, 400, JSON.stringify(name));
+    assert.match(await res.text(), /The name is missing/);
+    assert.equal((await sir.post('/ano/cadets/sheet', { batch: 2024, name_SD0: name, course_SD0: 'CSE' })).status, 400);
+  }
+  assert.equal(db.get('SELECT COUNT(*) n FROM cadets').n, before);
+  // Letters that need a joiner, as some Indian scripts do, stay as they were typed.
+  assert.equal((await sir.post('/ano/cadets/new', { name: 'ശ്രീ\u200dജ', division: 'SW', batch: 2024 })).status, 303);
+  assert.ok(db.get('SELECT 1 FROM cadets WHERE name = ?', 'ശ്രീ\u200dജ'));
+});

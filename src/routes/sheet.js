@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { all, get, run, tx } from '../db.js';
 import { html, raw } from '../html.js';
 import { page, Oops } from '../layout.js';
-import { str } from '../forms.js';
+import { str, visible } from '../forms.js';
 import { batches, joiningBatch, newTempId } from '../rules.js';
 import { readNumber, setNumber, newName } from './cadets.js';
 import { endTraining } from '../past.js';
@@ -85,7 +85,7 @@ r.post('/', (req, res) => {
       for (const d of ['SD', 'SW']) {
         for (const x of rows[d]) {
           try {
-            if (!x.name) throw new Oops('The name is missing.');
+            if (!visible(x.name)) throw new Oops('The name is missing.');
             const reg = readNumber(x.reg_no, d);
             const old = x.id && known.get(x.id);
             if (x.id && !old) throw new Oops(`${x.name} is no longer in this batch. Open the sheet again.`);

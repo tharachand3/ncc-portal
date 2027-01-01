@@ -10,7 +10,7 @@ export const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 export const ids = (v) => [...new Set(arr(v).map(Number).filter(Number.isInteger))];
 export function need(v, label, max) {
   const s = str(v, max);
-  if (!s) throw new Oops(`${label} is missing. Fill it in and save again.`);
+  if (!visible(s)) throw new Oops(`${label} is missing. Fill it in and save again.`);
   return s;
 }
 export function int(v, label, min, max) {

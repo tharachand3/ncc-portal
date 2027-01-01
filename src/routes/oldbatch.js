@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { html, raw } from '../html.js';
 import { page, field, input, select, plural, Oops } from '../layout.js';
-import { str, int, date, oneOf, arr } from '../forms.js';
+import { str, int, date, oneOf, arr, visible } from '../forms.js';
 import { RANKS, joiningBatch } from '../rules.js';
 import { today } from '../dates.js';
 import { CERTS, CERT_CHOICES, readCert, CAMPS } from '../past.js';
@@ -63,7 +63,7 @@ r.post('/', (req, res) => {
   const list = [];
   for (const [d] of DIVS) {
     f.rows[d].forEach((x, i) => check(`${d}${i}`, `${d}, row ${i + 1}: `, () => {
-      if (!x.name) throw new Oops('The name is missing.');
+      if (!visible(x.name)) throw new Oops('The name is missing.');
       const extras = EXTRAS.filter((n) => x[`x${n}`]).map((n) => {
         if (!f.labels[n]) throw new Oops(`Give "Extra detail ${n + 1}" a name first.`);
         return [f.labels[n], x[`x${n}`]];
