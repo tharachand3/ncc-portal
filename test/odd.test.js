@@ -90,3 +90,10 @@ test('a very long confirmation still reaches the next page', async () => {
   assert.ok(cookie.length < 4000, `${cookie.length} letters`);
   assert.match(await sir.next(res), /Settings saved\./);
 });
+test('an address that cannot be read says so', async () => {
+  const res = await sir.get('/ano/cadets/%E0%A4%A');
+  assert.equal(res.status, 400);
+  const page = await res.text();
+  assert.match(page, /This address is not complete or has a mistake in it/);
+  assert.doesNotMatch(page, /Something went wrong/);
+});

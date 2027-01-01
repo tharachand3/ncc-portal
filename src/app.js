@@ -61,13 +61,13 @@ app.use((req, res, next) => {
 });
 app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 app.use(express.urlencoded({ extended: false, limit: '1mb', parameterLimit: 20000 }));
+app.use((req, _res, next) => { req.body ??= {}; next(); }); // robots post without a form
 app.use((_req, _res, next) => { dailyCopy(); next(); });
 app.use(loadUser);
 app.use((req, res, next) => {
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)ncc_note=([^;]*)/);
   if (m && req.method === 'GET') {
     try { req.note = decodeURIComponent(m[1]); } catch { /* ignore a damaged cookie */ }
-app.use((req, _res, next) => { req.body ??= {}; next(); }); // robots post without a form
     res.clearCookie('ncc_note', { path: '/' });
   }
   /** Redirect and show a short confirmation on the next page. */
@@ -89,7 +89,7 @@ app.use('/me', cadet);
 app.use((_req, _res, next) => next(new Oops('This page does not exist, or it was removed.', 404)));
 app.use((err, req, res, _next) => {
   let status = err.status || 500;
-  let msg = err instanceof Oops ? err.message : 'Something went wrong on the server. Nothing was saved. Try again.';
+  let msg = err instanceof Oops ? err.message : status < 500 ? 'This address is not complete or has a mistake in it. Go back and try again.' : 'Something went wrong on the server. Nothing was saved. Try again.';
   if (err instanceof multer.MulterError) {
     status = 400;
     msg = err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large. Reduce its size and try again.'
