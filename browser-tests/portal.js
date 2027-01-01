@@ -57,7 +57,7 @@ async function startPortal() {
 }
 
 /** Things a browser says that are not a fault of the portal. */
-const HARMLESS = [/Transition was (skipped|aborted)/, /WebKit encountered an internal error/, /Failed to load resource: the server responded with a status of (4\d\d|503)/, /net::ERR_INTERNET_DISCONNECTED/, /ERR_FAILED/];
+const HARMLESS = [/Transition was (skipped|aborted)/, /AbortError: Skipping view transition/, /WebKit encountered an internal error/, /Failed to load resource: the server responded with a status of (4\d\d|503)/, /net::ERR_INTERNET_DISCONNECTED/, /ERR_FAILED/];
 
 export const test = plain.extend({
   portal: [async ({}, use) => { const p = await startPortal(); await use(p); p.stop(); }, { scope: 'worker' }],
