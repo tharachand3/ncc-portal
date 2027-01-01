@@ -18,9 +18,9 @@ import { savedOnce } from './saves.js';
 const root = path.resolve(import.meta.dirname, '..');
 /** A browser drops a cookie of more than 4096 letters without a word, and one Tamil letter takes nine. */
 const fits = (note) => {
-  let text = note;
+  let text = note.toWellFormed();
   while (encodeURIComponent(text).length > 3000) text = text.slice(0, Math.floor(text.length * 0.9)).toWellFormed();
-  return text === note ? note : `${text}...`;
+  return text.length === note.length ? text : `${text}...`;
 };
 export const app = express();
 app.disable('x-powered-by');
