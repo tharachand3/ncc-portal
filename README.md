@@ -59,7 +59,13 @@ OD does not lower the attendance percentage. It gives no parade points: the cade
 Open `/app` on the portal. It shows how to put the portal on an Android phone or an iPhone, with its own icon and in full screen. It is the same website, so it is
 always the newest version and nobody has to update it. It needs internet, keeps no records on the phone, and says plainly when something could not be saved.
 
-Settings for the server (environment variables): `PORT`, `DATA_DIR`, `SETUP_KEY`, and `HTTPS=1` with `TRUST_PROXY=1`
+### When something breaks
+The page shows a short code and whom to tell. The same code stands in the server's log, on one line with the time, the page and the place in the code,
+and without any name or login. A script that breaks in someone's browser is reported the same way. `docs/errors.md` explains the log line by line.
+The ANO can send a test alert from **Help**. Whom to tell is set on the server, never in the code: `SUPPORT_NAME` and
+`SUPPORT_CONTACT` (a phone number, an email address, or both with a comma). Only people who are logged in see it.
+
+Settings for the server (environment variables): `PORT`, `DATA_DIR`, `SETUP_KEY`, `SUPPORT_NAME`, `SUPPORT_CONTACT`, and `HTTPS=1` with `TRUST_PROXY=1`
 when it runs behind an https proxy. **Do not put real cadet data on a public site without https.**
 
 ### On a hosting service
@@ -91,4 +97,6 @@ week: Settings, **Backups**. The same page puts a copy back, also on a brand new
 - `src/db.js`: tables. `src/backups.js`: copies and going back to one. `src/routes/`: pages. `public/`: styles and small conveniences.
 - `public/sw.js`: the page shown without internet. `public/phone-app.js`: what the installed app does by itself. `src/routes/phone.js`: its name, icons and install steps.
 - `public/typed-dates.js`: reads typed dates. `src/calendar.js`: the calendar. `src/forecast.js`: attendance ahead. `src/pdf.js`: writes a table as a PDF.
-- `npm test` runs the tests. `docs/design.md` explains the decisions.
+- `src/errors.js`: the lines in the log. `public/report.js`: tells the server when a script breaks in a browser.
+- `npm test` runs the unit tests. `browser-tests/` uses the portal in a real browser and takes pictures on the way. GitHub runs both on every push.
+  `docs/testing.md` says what each kind catches and what is not tested. `docs/design.md` explains the decisions.
