@@ -18,8 +18,8 @@ const installed = (page, { iphone = false } = {}) => page.addInitScript((isPhone
 const line = (page) => page.locator('.offline:not([hidden])');
 const ready = (page) => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 /** A portal that can be stopped and started, with the ANO logged in. */
-async function onCopy(as, copy) {
-  await copy.start({ SETUP_KEY: 'a-long-setup-key' });
+async function onCopy(as, copy, env = {}) {
+  await copy.start({ SETUP_KEY: 'a-long-setup-key', ...env });
   const page = await as(null, { baseURL: copy.url });
   await installed(page);
   const res = await page.request.post('/setup', { headers: { origin: copy.url }, form: { key: 'a-long-setup-key', username: 'ano2027', next: 'chosen-by-sir-1', again: 'chosen-by-sir-1' } });
@@ -166,4 +166,20 @@ test('a new version reaches an app that was left open, with the next tap', async
     await expect(page.locator('.brand strong')).toHaveText('Version two');
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 0, 0)');
   } finally { two.kill('SIGKILL'); fs.rmSync(next, { recursive: true, force: true }); }
+});
+
+test('with no contact set, Help still sends a test alert, and it reaches the log of the server', async ({ as, copy, shot }) => {
+  const page = await onCopy(as, copy, { SUPPORT_NAME: '', SUPPORT_CONTACT: '' });
+  await page.goto('/ano');
+  await menu(page, 'Help');
+  await expect(page.getByText('Tell the person who looks after the portal.')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^(Call|Write an email)$/ })).toHaveCount(0);
+  const press = page.getByRole('button', { name: 'Send a test alert' });
+  await shot(page, 'Help without a contact: the button for a test alert', { at: press });
+  await press.click();
+  await expect(note(page)).toContainText('Test alert sent, with the code');
+  const line = JSON.parse(copy.log.split('\n').find((x) => x.includes('portal_error')));
+  expect(line).toMatchObject({ level: 'error', test: true, kind: 'TestAlert', who: 'ano' });
+  await expect(note(page)).toContainText(line.ref);
+  await shot(page, 'The test alert was sent, with its code');
 });
