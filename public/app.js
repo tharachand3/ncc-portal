@@ -2,7 +2,9 @@
 document.documentElement.classList.add('has-js');
 // Fetched with the same version as this file. Without it a browser could pair this file with an older copy it had kept, and then nothing here would run.
 const version = new URL(import.meta.url).search;
-const { readDate, readParades, readCampDay, readCampDays, pretty } = await import(`./typed-dates.js${version}`);
+/** One more script. On a weak network it may not arrive, and then the page does without it: a menu that opens matters more than a date that is understood. */
+const more = (name) => import(`./${name}${version}`).catch((e) => { if (/imported module|module script/.test(e.message)) return {}; throw e; });
+const { readDate, readParades, readCampDay, readCampDays, pretty } = await more('typed-dates.js');
 // Shows a plain page when the portal cannot be reached, and lets phones install the portal. Everything else works without it.
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
 // Chrome on Android can install it with one press. It says so with an event, and then the page with the steps shows its button.
@@ -195,7 +197,7 @@ on('[data-pick]', 'click', (b) => {
 // Date boxes: type "8 aug" or "8/8" and it is understood. The calendar stays available as a button.
 const localToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const campDates = {}; // the three dates of the camp form know about each other: start, end and reply
-$$('input[type=date]').forEach((box) => {
+if (readDate) $$('input[type=date]').forEach((box) => {
   const wrap = document.createElement('span');
   wrap.className = 'datebox';
   const text = document.createElement('input');
@@ -280,7 +282,8 @@ $$('[data-newtype]').forEach((extra) => {
 
 // Semester planner
 const plan = document.querySelector('[data-plan]');
-if (plan) {
+if (plan && !readParades) plan.querySelector('[data-typedhelp]').textContent = 'This page did not arrive completely. Open it again to plan parades.';
+else if (plan) {
   const sem = { year: +plan.dataset.year, from: +plan.dataset.from, to: +plan.dataset.to };
   const typed = document.getElementById('typed');
   const help = plan.querySelector('[data-typedhelp]');
@@ -414,4 +417,4 @@ $$('table.grid').forEach((table) => {
 });
 
 // Opened from its icon, as an app: the phone's own buttons are missing there, so a few things are done for it.
-if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) (await import(`./phone-app.js${version}`)).comeBack(() => dirty);
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) (await more('phone-app.js')).comeBack?.(() => dirty);
