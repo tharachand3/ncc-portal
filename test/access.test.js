@@ -91,3 +91,8 @@ test('the host can check the portal, and search engines are kept away', async ()
   assert.deepEqual([h.status, await h.text()], [200, 'ok']);
   assert.match((await v.get('/login')).headers.get('x-robots-tag'), /noindex/);
 });
+test('a page may not use the camera, the microphone or the place of the phone', async () => {
+  const { headers } = await (await visitor()).get('/login');
+  for (const what of ['camera', 'microphone', 'geolocation', 'payment']) assert.match(headers.get('permissions-policy') ?? '', new RegExp(`\\b${what}=\\(\\)`));
+  assert.equal(headers.get('cross-origin-opener-policy'), 'same-origin');
+});

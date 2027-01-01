@@ -34,6 +34,8 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', // the portal needs none of them
     'X-Robots-Tag': 'noindex, nofollow', // cadet records have no place in a search engine
   });
   if (HTTPS) res.set('Strict-Transport-Security', 'max-age=31536000');
