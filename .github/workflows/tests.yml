@@ -21,6 +21,16 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm test
+      # The host runs these tests before each release, with its own variables set. A test that minds them stops the release.
+      - name: npm test, with the variables of the real host
+        run: npm test
+        env:
+          RAILWAY_ENVIRONMENT_ID: try
+          RAILWAY_VOLUME_MOUNT_PATH: /data
+          RAILWAY_GIT_COMMIT_SHA: ${{ github.sha }}
+          HTTPS: '1'
+          TRUST_PROXY: '1'
+          SETUP_KEY: made-up-key-for-tests
 
   browser:
     name: Browser tests (${{ matrix.name }})
