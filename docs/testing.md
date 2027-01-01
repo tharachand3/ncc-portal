@@ -16,7 +16,7 @@ After a run there are two reports in `browser-tests/report/`:
 - `phone/index.html` is easy to read on a phone. It shows every use case with the pictures taken on the way.
 - `playwright/index.html` is Playwright's own report. For a test that fails it also keeps every step, to look at one by one.
 
-On GitHub both kinds run on every push, and there in Safari's engine too. The reports are kept with each run for two weeks.
+On GitHub both kinds run on every push, and there in Safari's engine too. The unit tests run there a second time with the variables of the real host set, because the host runs them as well and stops a release when one fails. The reports are kept with each run for two weeks.
 
 To measure how much of the browser scripts is tested: `COVERAGE=report/coverage npx playwright test`, then `node coverage.js`.
 
