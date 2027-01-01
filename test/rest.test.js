@@ -3,7 +3,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { db, dates, cadet, visitor, stop, PW } from './helper.js';
+import { db, dates, rules, cadet, visitor, stop, PW } from './helper.js';
 import { FILES_DIR, SUPPORT } from '../src/config.js';
 import { sniff, docAllowed, cleanName } from '../src/files.js';
 import { lookAhead } from '../src/forecast.js';
@@ -54,7 +54,7 @@ test('a new password from the ANO ends the old one everywhere, and a cadet witho
   assert.equal((await visitor('NCC2024-999', first.match(/<code>([^<]+)<\/code>/)[1])).login.status, 303);
 });
 test('a camp is closed only after it ended, with someone ticked, and only once', async () => {
-  const c = cadet();
+  const c = cadet({ batch: rules.joiningBatch() }); // in training whatever the year
   const ahead = camp(3, 9);
   assert.match(await (await sir.get(`/ano/camps/${ahead}/complete`)).text(), /once the camp has ended/);
   const over = camp(-9, -2);

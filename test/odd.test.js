@@ -1,12 +1,12 @@
 // What robots, broken networks and unusual typing send. None of it may look like a fault of the portal, and nothing may be lost silently.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { db, dates, base, cadet, visitor, filled, stop, PW } from './helper.js';
+import { db, dates, rules, base, cadet, visitor, filled, stop, PW } from './helper.js';
 
 after(stop);
 const now = dates.today();
 const sir = await visitor('sir');
-const c = cadet({ name: 'Asha' });
+const c = cadet({ name: 'Asha', batch: rules.joiningBatch() }); // in training whatever the year
 const own = await visitor(c.reg_no);
 const rec = Number(db.run("INSERT INTO camp_records (cadet_id, type_id, name, start, end) VALUES (?,1,'CATC','2025-01-01','2025-01-10')", c.id).lastInsertRowid);
 const send = (v, url, body, headers = {}) => fetch(base + url, { method: 'POST', redirect: 'manual', body, headers: { cookie: v.cookie(), origin: base, ...headers } });
