@@ -16,6 +16,12 @@ import { dailyCopy } from './routes/backups.js';
 import { savedOnce } from './saves.js';
 
 const root = path.resolve(import.meta.dirname, '..');
+/** A browser drops a cookie of more than 4096 letters without a word, and one Tamil letter takes nine. */
+const fits = (note) => {
+  let text = note;
+  while (encodeURIComponent(text).length > 3000) text = text.slice(0, Math.floor(text.length * 0.9)).toWellFormed();
+  return text === note ? note : `${text}...`;
+};
 export const app = express();
 app.disable('x-powered-by');
 if (TRUST_PROXY) app.set('trust proxy', 1);
@@ -66,7 +72,7 @@ app.use((req, _res, next) => { req.body ??= {}; next(); }); // robots post witho
   }
   /** Redirect and show a short confirmation on the next page. */
   res.done = (url, note) => {
-    if (note) res.cookie('ncc_note', note, { httpOnly: true, sameSite: 'lax', secure: HTTPS, maxAge: 60000, path: '/' });
+    if (note) res.cookie('ncc_note', fits(note), { httpOnly: true, sameSite: 'lax', secure: HTTPS, maxAge: 60000, path: '/' });
     res.redirect(303, url);
   };
   next();

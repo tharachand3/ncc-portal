@@ -82,3 +82,11 @@ test('one cadet is written as one cadet', async () => {
   const camp = Number(db.run("INSERT INTO camps (type_id, name, start, end, reply_by) VALUES (1,'Cadre',?,?,?)", dates.addDays(now, -5), dates.addDays(now, -1), dates.addDays(now, -6)).lastInsertRowid);
   assert.match(await sir.next(await sir.post(`/ano/camps/${camp}/complete`, { cadets: c.id })), /Camp closed\. 1 cadet now has it on their record/);
 });
+test('a very long confirmation still reaches the next page', async () => {
+  // A browser throws away a cookie of more than 4096 letters, and one Tamil letter takes nine of them.
+  const names = Array.from({ length: 8 }, (_, i) => `${'இரத்ததானம்'.repeat(7)}${i}`);
+  const res = await sir.post('/ano/settings', filled(await sir.text('/ano/settings'), 'Save settings', { kind_name_new: names, kind_points_new: names.map(() => '5') }));
+  const cookie = res.headers.getSetCookie().find((x) => x.startsWith('ncc_note='));
+  assert.ok(cookie.length < 4000, `${cookie.length} letters`);
+  assert.match(await sir.next(res), /Settings saved\./);
+});
