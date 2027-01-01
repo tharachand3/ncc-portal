@@ -25,10 +25,15 @@ To measure how much of the browser scripts is tested: `COVERAGE=report/coverage 
 - **A unit test** checks one rule at a time, in milliseconds. It is the place for sums, dates and odd values: does 2 to 6 count as two parades?
 - **A browser test** checks the way from one page to the next. "Password saved" was written correctly and sent correctly, and still nobody ever saw it, because a page in between used it up. Only a test that walks the whole way can notice that.
 - **A crawl** opens every page with the longest and oddest content and measures it. It finds what nobody thinks of writing a test for.
+- **The same tests in another browser** show what was only luck in the first. In Safari's engine the scripts came in another order, and that is how the two faults of a weak network below were noticed.
 - **A log with an alert** catches the rest: what real people do on real phones that no test thought of.
 
 ## What the tests found
 
+- **Delete could delete without asking first** On a weak network the page is there before its script, and the question came from the script. Now a page of the portal asks it when the script has not. *The tests in Safari's engine*
+- **The Menu button did nothing when one of two scripts was lost** The page waited for a script that reads dates, and everything after it stopped. Now it does without. *The tests in Safari's engine*
+- **A camp photo opened larger than the screen** A rule against strangers' styles also stopped the browser from fitting a photo. *Browser test*
+- **A lone 0 stood inside the form for changing a parade** Nobody could see it, but it does not belong there. *Free website tester*
 - **"Password saved" was never shown** The same happened to the welcome with the username on the first day. A page in between used the message up. *Browser test*
 - **A slip in a date made a camp last a year** "19 jan" as the last day of a camp that begins on 21 January was read as the January after. *Browser test*
 - **The menu covered the whole page** On a phone, when a script did not load, the open menu stuck to the screen and nothing under it could be tapped. *Browser test*
@@ -53,6 +58,18 @@ To measure how much of the browser scripts is tested: `COVERAGE=report/coverage 
 - **A stored file that is gone was shown as a wrong address** It is reported as a fault now, because a record is missing. *Reading the code*
 - **A failed daily copy left no trace** It goes into the log now, like a backup download that breaks off. *Reading the code*
 - **The release check failed at night** One backup test used London's date, so between midnight and 5:30 am a release would have been refused. *Running the tests on eight other dates*
+
+## What free website testers say
+
+Asked on 1 January 2027 about the public pages of the demo, which runs the same code. They only see pages that need no login, so the HTML checker was also run here on all 61 pages.
+
+- **Google PageSpeed Insights: 100 of 100** For speed, accessibility and good practice, for the login page and the page with the steps, on a slow phone with 4G. Its mark for search engines is 54, because the portal asks Google to stay away. That is meant.
+- **WAVE: no errors** Neither in contrast nor in names for people who listen to the page.
+- **Mozilla HTTP Observatory: A+** It looks at the security rules the portal sends with each page.
+- **Security Headers: A+** It was A until the portal also said that it never needs the camera, the microphone or the place.
+- **W3C HTML checker: one mistake on 61 pages** The lone 0, now gone. Its website wanted proof that a person is asking, so the same checker ran on our own computer.
+
+Left as it is: Google would save a tenth of a second if the styles came inside the page. They stay in a file of their own, so the rule against strangers' styles can stay strict.
 
 ## What is not tested
 
