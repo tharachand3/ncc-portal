@@ -39,12 +39,14 @@ test('nothing private is kept on the phone', async ({ sir }) => {
 
 test('without internet a link does not take the page away, and a line says why', async ({ sir, shot }) => {
   await installed(sir);
+  await sir.setViewportSize({ width: sir.viewportSize().width, height: 640 }); // a smaller phone
   await sir.goto('/ano/schedule');
   await ready(sir);
   await sir.context().setOffline(true);
   await expect(line(sir)).toContainText('No internet.');
   await menu(sir, 'Cadets');
   await expect(sir).toHaveURL(/schedule$/);
+  await expect(line(sir), 'not hidden under the open menu').toBeInViewport({ ratio: 1 });
   await shot(sir, 'No internet in the app. The page stays and can be read');
   await sir.context().setOffline(false);
   await expect(line(sir)).toHaveCount(0);

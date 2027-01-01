@@ -3,7 +3,8 @@
 const wait = (yes) => document.documentElement.classList.toggle('going', yes);
 const line = Object.assign(document.createElement('p'), { className: 'error offline no-print', hidden: true });
 line.setAttribute('role', 'alert');
-document.querySelector('.side').append(line);
+const menu = document.getElementById('nav'); // not on the login page
+if (menu) menu.before(line); else document.querySelector('.side').append(line); // above the menu, as an open one fills a phone
 const tell = (text) => { line.textContent = text; line.hidden = !text; };
 const look = () => tell(navigator.onLine ? '' : 'No internet. You can read this page, but nothing can be opened or saved until it is back.');
 addEventListener('online', look);
