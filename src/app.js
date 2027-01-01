@@ -5,7 +5,7 @@ import multer from 'multer';
 import { TRUST_PROXY, HTTPS, DATA_DIR } from './config.js';
 import { get } from './db.js';
 import { loadUser } from './auth.js';
-import { page, Oops } from './layout.js';
+import { page, Oops, askFirst } from './layout.js';
 import { html } from './html.js';
 import account, { loginAgain } from './routes/account.js';
 import setup from './routes/setup.js';
@@ -83,6 +83,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(askFirst);
 app.use(savedOnce);
 
 app.get('/app', installPage);

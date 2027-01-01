@@ -117,3 +117,20 @@ test('a form never shows the value of a box as a stray word in the page', async 
   assert.match(page, /name="selected_only" value="0" checked>/);
   assert.match(page, /name="selected_only" value="1" *>/);
 });
+test('a delete asks first even when the script of the page did not arrive', async () => {
+  const id = Number(db.run('INSERT INTO announcements (title, body, created_at) VALUES (?,?,?)', `Sir's "first" <b>notice</b>`, 'Hi', now).lastInsertRowid);
+  const url = `/ano/announcements/${id}/delete`;
+  const there = () => db.get('SELECT COUNT(*) n FROM announcements WHERE id = ?', id).n;
+  const form = filled(await (await sir.get('/ano/announcements')).text(), url, {}, true);
+  assert.equal(form.ask, `Delete Sir's "first" <b>notice</b>? This cannot be undone.`);
+  const asked = await sir.post(url, { ...form, more: ['1', '2'] });
+  const page = await asked.text();
+  assert.equal(asked.status, 200);
+  assert.match(page, /Are you sure\?/);
+  assert.match(page, /Delete Sir&#39;s &quot;first&quot; &lt;b&gt;notice/);
+  assert.equal(there(), 1, 'nothing is deleted before the answer');
+  const yes = filled(page, url, {}, true);
+  assert.deepEqual(yes, { more: ['1', '2'] }, 'the rest of the form is kept, and it is not asked twice');
+  assert.equal((await sir.post(url, yes)).status, 303);
+  assert.equal(there(), 0);
+});

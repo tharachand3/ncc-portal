@@ -33,6 +33,18 @@ const NAV = {
   cadet: [['/me', 'Home'], ['/me/schedule', 'Schedule'], ['/me/attendance', 'Attendance'], ['/me/camps', 'Camps'], ['/me/profile', 'My details']],
 };
 
+/** A form that asks "are you sure" carries the question along, so that it can also be asked where the script of the page does not run. */
+const ASKS = /(<form\b[^>]*\bdata-confirm="([^"]*)"[^>]*>)/g;
+/** On a weak network the script of a page comes late or not at all. What it would have asked is then asked by a page of its own. */
+export function askFirst(req, res, next) {
+  const { ask, ...rest } = req.body;
+  if (req.method !== 'POST' || !req.user || typeof ask !== 'string' || !ask) return next();
+  const kept = Object.entries(rest).flatMap(([k, v]) => [v].flat().map((x) => html`<input type="hidden" name="${k}" value="${x}">`));
+  res.send(page(req, {
+    title: 'Are you sure?',
+    body: html`<p class="lead">${ask.slice(0, 600)}</p><form method="post" action="${req.originalUrl}" class="actions">${kept}<button class="btn primary">Yes, go ahead</button><a class="btn" href="/" data-back>Go back</a></form>`,
+  }));
+}
 export function page(req, { title, body, actions, at }) {
   const u = req.user && !req.user.must_change ? req.user : null;
   const note = req.takeNote?.();
@@ -67,7 +79,7 @@ ${DEMO && html`<p class="demo no-print">Demo site. Every cadet here is made up. 
 ${note && html`<p class="note no-print" role="status">${note}</p>`}
 <div class="head"><h1>${title}</h1>${actions && html`<div class="actions no-print">${actions}</div>`}</div>
 ${body}
-</main></body></html>`.toString();
+</main></body></html>`.toString().replace(ASKS, '$1<input type="hidden" name="ask" value="$2">');
 }
 
 export const field = (label, input, hint) => html`<label class="field"><span>${label}</span>${input}${hint && html`<small>${hint}</small>`}</label>`;

@@ -54,13 +54,13 @@ export async function visitor(username, password = PW) {
   return v;
 }
 /** What a browser would send back from a page, with the changes someone makes on it. */
-export function filled(page, action, changes = {}) {
+export function filled(page, action, changes = {}, noScript = false) {
   const form = [...page.matchAll(/<form[^>]*>[\s\S]*?<\/form>/g)].map((m) => m[0]).find((f) => f.includes(action));
   assert.ok(form, `no form with ${action}`);
   const text = (v) => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const at = (tag, name) => { const m = tag.match(new RegExp(`\\b${name}="([^"]*)"`)); return m && text(m[1]); };
   const out = {};
-  const add = (k, v) => { if (k) out[k] = k in out ? [out[k], v].flat() : v; };
+  const add = (k, v) => { if (k && (k !== 'ask' || noScript)) out[k] = k in out ? [out[k], v].flat() : v; };
   for (const [tag, kind] of form.matchAll(/<(input|select|textarea)\b[^>]*>/g)) {
     const name = at(tag, 'name');
     if (kind === 'textarea') add(name, text(form.slice(form.indexOf(tag) + tag.length).split('</textarea>')[0]));

@@ -1,5 +1,5 @@
 // When something goes wrong: no internet, an ended login, a double press, a page left open, a fault in the portal itself.
-import { test, expect, box, heading, note, menu } from './portal.js';
+import { test, expect, box, heading, note, menu, sure } from './portal.js';
 
 const write = async (page, title, text = 'At six\nin the ground') => { await box(page, 'Title').fill(title); await box(page, 'Message').fill(text); };
 
@@ -34,7 +34,7 @@ test('without internet a plain page says so, and the portal comes back by itself
   await heading(sir, 'Cadets'); // no tap needed
 });
 
-test('the internet goes while saving in a browser: the browser sends it once more, and it is saved once', async ({ sir, portal }) => {
+test('the internet goes while saving in a browser: the browser sends it once more, and it is saved once', async ({ sir, portal, browserName }) => {
   await sir.goto('/ano/announcements/new');
   await write(sir, 'On the ground');
   await sir.context().setOffline(true);
@@ -42,7 +42,11 @@ test('the internet goes while saving in a browser: the browser sends it once mor
   await sir.waitForTimeout(500);
   expect(portal.db.all('SELECT * FROM announcements')).toHaveLength(0);
   await sir.context().setOffline(false);
-  await sir.reload(); // a phone asks first, then sends what was typed
+  if (browserName === 'webkit') { // Safari does not send it again by itself
+    await sir.goto('/ano/announcements/new');
+    await write(sir, 'On the ground');
+    await sir.getByRole('button', { name: 'Publish' }).click();
+  } else await sir.reload(); // a phone asks first, then sends what was typed
   await expect(note(sir)).toBeVisible();
   expect(portal.db.all('SELECT * FROM announcements')).toHaveLength(1);
 });
@@ -171,6 +175,31 @@ test('everything important also works with JavaScript switched off', async ({ as
   await sir.getByRole('button', { name: 'Add to schedule' }).click();
   await expect(note(sir)).toContainText('Parade added');
   await shot(sir, 'The schedule in a browser without JavaScript');
+  await sir.goto('/ano/announcements');
+  await sir.getByRole('button', { name: 'Delete' }).first().click();
+  await heading(sir, 'Are you sure?');
+  expect(portal.db.all('SELECT * FROM announcements')).toHaveLength(1);
+  await shot(sir, 'Without scripts, a page asks before something is deleted');
+  await sir.getByRole('button', { name: 'Yes, go ahead' }).click();
+  await expect(note(sir)).toBeVisible();
+  expect(portal.db.all('SELECT * FROM announcements')).toHaveLength(0);
+});
+
+test('on a weak network one script does not arrive: the menu, the questions and the dates still work', async ({ as, portal, unit, shot }) => {
+  const sir = await as('sir', { serviceWorkers: 'block' });
+  await sir.route('**/static/typed-dates.js*', (r) => r.abort());
+  await sir.goto('/ano/camps/new');
+  await expect(sir.locator('input[name=start]')).toBeVisible(); // the calendar of the browser, in place of the box to type in
+  await expect(sir.locator('.datebox')).toHaveCount(0);
+  await menu(sir, 'Announcements');
+  await heading(sir, 'Announcements');
+  await sir.goto(`/ano/schedule/${unit.parades[3]}/edit`);
+  const asked = await sure(sir, () => sir.getByRole('button', { name: 'Delete' }).click());
+  expect(asked, 'deleting asks first').toMatch(/Delete/);
+  await expect(note(sir)).toBeVisible();
+  await sir.goto('/ano/schedule/plan');
+  await expect(sir.locator('[data-typedhelp]')).toHaveText('This page did not arrive completely. Open it again to plan parades.');
+  await shot(sir, 'The planner says that a part of it is missing');
 });
 
 test('the whole menu can be reached on a small phone and on one held sideways', async ({ as, shot }) => {

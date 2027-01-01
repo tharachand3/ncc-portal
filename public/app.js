@@ -23,6 +23,7 @@ on('.menu-btn', 'click', (b) => {
 });
 on('[data-back]', 'click', (_a, e) => { if (history.length > 1) { e.preventDefault(); history.back(); } });
 on('[data-print]', 'click', () => window.print());
+$$('form[data-confirm] [name=ask]').forEach((i) => i.remove()); // it is asked here, so the portal need not ask again
 on('form[data-confirm]', 'submit', (f, e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
 on('form[data-autosubmit] select', 'change', (s) => s.form.requestSubmit());
 
