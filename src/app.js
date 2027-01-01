@@ -70,8 +70,9 @@ app.use((req, res, next) => {
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)ncc_note=([^;]*)/);
   if (m && req.method === 'GET') {
     try { req.note = decodeURIComponent(m[1]); } catch { /* ignore a damaged cookie */ }
-    res.clearCookie('ncc_note', { path: '/' });
   }
+  // Kept until a page shows it. A page that only sends the browser on, or a picture, must not use it up.
+  req.takeNote = () => { if (req.note) res.clearCookie('ncc_note', { path: '/' }); return req.note; };
   /** Redirect and show a short confirmation on the next page. */
   res.done = (url, note) => {
     if (note) res.cookie('ncc_note', fits(note), { httpOnly: true, sameSite: 'lax', secure: HTTPS, maxAge: 60000, path: '/' });

@@ -1,7 +1,7 @@
 // What robots, broken networks and unusual typing send. None of it may look like a fault of the portal, and nothing may be lost silently.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { db, dates, base, cadet, visitor, filled, stop } from './helper.js';
+import { db, dates, base, cadet, visitor, filled, stop, PW } from './helper.js';
 
 after(stop);
 const now = dates.today();
@@ -96,4 +96,18 @@ test('an address that cannot be read says so', async () => {
   const page = await res.text();
   assert.match(page, /This address is not complete or has a mistake in it/);
   assert.doesNotMatch(page, /Something went wrong/);
+});
+test('a confirmation is not lost when the next page only sends the browser on', async () => {
+  const who = cadet({ name: 'New Password' });
+  const v = await visitor(who.reg_no);
+  let res = await v.post('/password', { current: PW, next: 'my-own-password', again: 'my-own-password' });
+  const jar = new Map();
+  const keep = () => res.headers.getSetCookie().forEach((x) => { const [, k, value] = x.match(/^([^=]+)=([^;]*)/); if (value) jar.set(k, value); else jar.delete(k); });
+  keep();
+  while (res.status >= 300 && res.status < 400) {
+    res = await fetch(new URL(res.headers.get('location'), base), { redirect: 'manual', headers: { cookie: [...jar].map((x) => x.join('=')).join('; ') } });
+    keep();
+  }
+  assert.match(await res.text(), /class="note no-print" role="status">Password saved\./);
+  assert.ok(!jar.has('ncc_note'), 'it is shown once');
 });

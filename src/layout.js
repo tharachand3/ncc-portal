@@ -35,6 +35,7 @@ const NAV = {
 
 export function page(req, { title, body, actions, at }) {
   const u = req.user && !req.user.must_change ? req.user : null;
+  const note = req.takeNote?.();
   const here = at || req.originalUrl.split('?')[0]; // `at` marks another menu item as the current one
   const lent = u && u.role === 'cadet' ? [
     (u.tasks.includes('schedule') || u.tasks.includes('attendance')) && ['/ano/schedule', u.tasks.includes('attendance') ? 'Parades and attendance' : 'Change the schedule'],
@@ -63,7 +64,7 @@ export function page(req, { title, body, actions, at }) {
 </header>
 <main id="main">
 ${DEMO && html`<p class="demo no-print">Demo site. Every cadet here is made up. Not an official website of SASTRA or the NCC.</p>`}
-${req.note && html`<p class="note no-print" role="status">${req.note}</p>`}
+${note && html`<p class="note no-print" role="status">${note}</p>`}
 <div class="head"><h1>${title}</h1>${actions && html`<div class="actions no-print">${actions}</div>`}</div>
 ${body}
 </main></body></html>`.toString();
