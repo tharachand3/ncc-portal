@@ -10,7 +10,7 @@ import { str, need, int, date, oneOf } from '../forms.js';
 import { pointsFor, pointsOf, batches, joiningBatch, RANKS, num, newTempId } from '../rules.js';
 import { today, addDays, fDate, fDay, fSpan, fRange, daysInclusive } from '../dates.js';
 import { hashPassword, tempPassword, setPassword } from '../auth.js';
-import { uploadDocs, uploadSheet, docAllowed, store, removeFiles, filePath, cleanName, sniff } from '../files.js';
+import { uploadDocs, uploadSheet, docAllowed, store, removeFiles, openFile, cleanName, sniff } from '../files.js';
 import { CERTS, CERT_CHOICES, OUTCOMES, readCert, endTraining, bringBack, achievements, extrasOf, addExtra, CAMPS } from '../past.js';
 import { sendBook, readRows } from '../excel.js';
 import { once, opened, savedOnce, showOnce, untouched } from '../saves.js';
@@ -395,7 +395,7 @@ r.get('/:id/documents.zip', async (req, res) => {
     const stem = `${cleanName(d.title)} - ${path.basename(d.filename, ext)}`;
     let n = `${stem}${ext}`;
     for (let i = 2; zip.file(n); i++) n = `${stem} (${i})${ext}`;
-    zip.file(n, await fs.readFile(filePath(d.stored)));
+    zip.file(n, await fs.readFile(openFile(d.stored)));
   }
   res.attachment(`${cleanName(`${c.name} ${c.reg_no || c.temp_id}`)}.zip`).send(await zip.generateAsync({ type: 'nodebuffer' }));
 });
@@ -404,7 +404,7 @@ const findDoc = (req) => {
   if (!d) throw new Oops('That document was not found.', 404);
   return d;
 };
-r.get('/:id/documents/:doc', (req, res) => { const d = findDoc(req); res.download(filePath(d.stored), d.filename, { dotfiles: 'allow' }); });
+r.get('/:id/documents/:doc', (req, res) => { const d = findDoc(req); res.download(openFile(d.stored), d.filename, { dotfiles: 'allow' }); });
 r.post('/:id/documents/:doc/delete', (req, res) => {
   const d = findDoc(req);
   run('DELETE FROM documents WHERE id = ?', d.id);

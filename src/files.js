@@ -44,4 +44,9 @@ export function store(buffer) {
   return name;
 }
 export const filePath = (stored) => path.join(FILES_DIR, path.basename(stored));
+/** The path of a stored file that someone wants to open. A record whose file is gone is a fault of the portal. */
+export function openFile(stored) {
+  if (!fs.existsSync(filePath(stored))) throw new Oops('This file is missing on the server.', 500);
+  return filePath(stored);
+}
 export const removeFiles = (names) => { for (const n of names) fs.rmSync(filePath(n), { force: true }); };

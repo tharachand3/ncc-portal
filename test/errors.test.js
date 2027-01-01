@@ -146,3 +146,14 @@ test('a portal that cannot start says why', () => {
   const x = JSON.parse(p.stderr.trim());
   assert.deepEqual([x.page, x.what], ['the start', 'file is not a database']);
 });
+test('a stored file that is gone is reported, not shown as a wrong address', async () => {
+  const id = Number(db.run("INSERT INTO documents (cadet_id, title, filename, stored, size, uploaded_at) VALUES (?,'Consent','a.pdf','0b0f7b2e-1111-2222-3333-444455556666',9,'2026-01-01')", c.id).lastInsertRowid);
+  const rec = Number(db.run("INSERT INTO camp_records (cadet_id, type_id, name, start, end) VALUES (?,1,'CATC','2025-01-01','2025-01-10')", c.id).lastInsertRowid);
+  const photo = Number(db.run("INSERT INTO photos (record_id, stored, mime) VALUES (?,'0b0f7b2e-1111-2222-3333-444455556667','image/jpeg')", rec).lastInsertRowid);
+  for (const [v, url] of [[sir, `/ano/cadets/${c.id}/documents/${id}`], [sir, `/ano/cadets/${c.id}/documents.zip`], [own, `/me/photos/${photo}`]]) {
+    const [res, log] = await logged(() => v.get(url));
+    assert.equal(res.status, 500, url);
+    assert.match(await res.text(), /This file is missing on the server/);
+    assert.deepEqual(log.map((x) => x.what), ['This file is missing on the server.'], url);
+  }
+});

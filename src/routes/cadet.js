@@ -14,7 +14,7 @@ import { monthView } from './schedule.js';
 import { calendarPage } from './calendar.js';
 import { homeCalendar, linksFor } from '../calendar.js';
 import { PIN_TEXT } from './camps.js';
-import { uploadPhotos, sniff, store, removeFiles, filePath, cleanName } from '../files.js';
+import { uploadPhotos, sniff, store, removeFiles, openFile, cleanName } from '../files.js';
 import { once, savedOnce } from '../saves.js';
 
 const r = Router();
@@ -121,6 +121,6 @@ const myPhoto = (req) => {
   if (!p) throw new Oops('That photo was not found.', 404);
   return p;
 };
-r.get('/photos/:id', (req, res) => { const p = myPhoto(req); res.type(p.mime).sendFile(filePath(p.stored), { dotfiles: 'allow', cacheControl: false }); });
+r.get('/photos/:id', (req, res) => { const p = myPhoto(req); res.type(p.mime).sendFile(openFile(p.stored), { dotfiles: 'allow', cacheControl: false }); });
 r.post('/photos/:id/delete', (req, res) => { const p = myPhoto(req); run('DELETE FROM photos WHERE id = ?', p.id); removeFiles([p.stored]); res.done('/me/camps', 'Photo deleted.'); });
 r.get('/profile', (req, res) => res.send(page(req, { title: 'My details', body: html`${detailsList(req.me, false)}${awardList(req.me)}<p class="muted">Something wrong? Speak to the ANO, who can correct it.</p>` })));
