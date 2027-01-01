@@ -2,7 +2,10 @@
 import { Oops } from './layout.js';
 import { isDate, isTime, fullDate } from './dates.js';
 
-export const str = (v, max = 200) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max) : '');
+/** A text box without the spaces around it. An emoji that the limit would cut in half is left out whole. */
+export const str = (v, max = 200) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max).replace(/[\ud800-\udbff]$/, '') : '');
+/** Can anyone see it? Text copied from a chat can be only marks without a width. */
+export const visible = (s) => /[\p{L}\p{N}\p{P}\p{S}]/u.test(s);
 export const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 export const ids = (v) => [...new Set(arr(v).map(Number).filter(Number.isInteger))];
 export function need(v, label, max) {

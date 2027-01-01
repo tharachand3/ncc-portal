@@ -41,3 +41,9 @@ test('a damaged hidden box in a form is ignored', async () => {
   }
   assert.equal(db.get('SELECT title FROM announcements WHERE id = ?', id).title, 'Dress 1');
 });
+test('a long title that is cut in the middle of an emoji is saved and confirmed', async () => {
+  const res = await sir.post('/ano/schedule', { kind: 'event', title: `${'x'.repeat(99)}😀`, days: now, [`start_${now}`]: '08:00', [`end_${now}`]: '10:00', selected_only: 0, division: '' });
+  assert.equal(res.status, 303);
+  assert.equal(db.get('SELECT title FROM activities ORDER BY id DESC').title, 'x'.repeat(99));
+  assert.match(await sir.next(res), /added on/);
+});
