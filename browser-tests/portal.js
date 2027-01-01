@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { watch } from './seen.js';
 
 export { expect };
 export const CONTACT = { SUPPORT_NAME: 'Test Helper', SUPPORT_CONTACT: '+91 90000 00000, help@example.org' };
@@ -76,17 +77,13 @@ export const test = plain.extend({
       page.problems = [];
       page.on('pageerror', (e) => page.problems.push(`${e.name}: ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error') page.problems.push(m.text()); });
-      if (process.env.COVERAGE && info.project.name !== 'iphone') await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      if (process.env.COVERAGE && info.project.name !== 'iphone' && options.javaScriptEnabled !== false) page.seen = await watch(page, process.env.COVERAGE, `${info.testId}-${info.project.name}-${open.length}`);
       open.push(page);
       return page;
     };
     await use(as);
-    for (const [i, page] of open.entries()) {
-      if (process.env.COVERAGE && info.project.name !== 'iphone' && !page.isClosed()) {
-        const seen = (await page.coverage.stopJSCoverage()).filter((e) => /\/static\/.*\.js/.test(e.url)).map((e) => ({ file: e.url.match(/static\/([\w-]+\.js)/)[1], source: e.source, functions: e.functions }));
-        fs.mkdirSync(process.env.COVERAGE, { recursive: true });
-        fs.writeFileSync(path.join(process.env.COVERAGE, `${info.testId}-${info.project.name}-${i}.json`), JSON.stringify(seen));
-      }
+    for (const page of open) {
+      await page.seen?.();
       const problems = page.problems.filter((x) => !HARMLESS.some((h) => h.test(x)) && !(page.allow || []).some((a) => a.test(x)));
       expect.soft(problems, 'the browser reported no fault').toEqual([]);
       await page.context().close();
