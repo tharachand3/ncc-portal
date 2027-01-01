@@ -24,7 +24,7 @@ async function onCopy(as, copy) {
   await installed(page);
   const res = await page.request.post('/setup', { headers: { origin: copy.url }, form: { key: 'a-long-setup-key', username: 'ano2027', next: 'chosen-by-sir-1', again: 'chosen-by-sir-1' } });
   expect(res.ok()).toBe(true);
-  page.allow = [/ERR_CONNECTION_REFUSED/];
+  page.allow = [/ERR_CONNECTION_REFUSED|Connection refused/];
   return page;
 }
 

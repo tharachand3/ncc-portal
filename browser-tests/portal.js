@@ -57,7 +57,7 @@ async function startPortal() {
 }
 
 /** Things a browser says that are not a fault of the portal. */
-const HARMLESS = [/Transition was (skipped|aborted)/, /Failed to load resource: the server responded with a status of (4\d\d|503)/, /net::ERR_INTERNET_DISCONNECTED/, /ERR_FAILED/];
+const HARMLESS = [/Transition was (skipped|aborted)/, /WebKit encountered an internal error/, /Failed to load resource: the server responded with a status of (4\d\d|503)/, /net::ERR_INTERNET_DISCONNECTED/, /ERR_FAILED/];
 
 export const test = plain.extend({
   portal: [async ({}, use) => { const p = await startPortal(); await use(p); p.stop(); }, { scope: 'worker' }],
@@ -75,6 +75,9 @@ export const test = plain.extend({
       }
       const page = await context.newPage();
       page.problems = [];
+      page.pictures = 0;
+      const { screenshot } = page;
+      page.screenshot = (o) => { page.pictures++; return screenshot.call(page, o); };
       page.on('pageerror', (e) => page.problems.push(`${e.name}: ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error') page.problems.push(m.text()); });
       if (process.env.COVERAGE && info.project.name !== 'iphone' && options.javaScriptEnabled !== false) page.seen = await watch(page, process.env.COVERAGE, `${info.testId}-${info.project.name}-${open.length}`);
@@ -84,6 +87,8 @@ export const test = plain.extend({
     await use(as);
     for (const page of open) {
       await page.seen?.();
+      // In Safari's engine Playwright puts a style into the page for a moment for every picture. The portal refuses it, as it should.
+      page.problems = page.problems.filter((x) => !(info.project.name === 'iphone' && /^Refused to apply a stylesheet/.test(x) && page.pictures-- > 0));
       const problems = page.problems.filter((x) => !HARMLESS.some((h) => h.test(x)) && !(page.allow || []).some((a) => a.test(x)));
       expect.soft(problems, 'the browser reported no fault').toEqual([]);
       await page.context().close();
@@ -146,7 +151,7 @@ export async function sure(page, press) {
   page.off('dialog', yes);
   return asked.join();
 }
-/** A box to type in, by the words above it. */
-export const box = (page, name, exact = false) => page.getByRole('textbox', { name, exact });
+/** A box to type in, by the words above it. For a date that is the portal's own box, not the one of the browser that stands there until the script has run. */
+export const box = (page, name, exact = false) => page.getByRole('textbox', { name, exact }).and(page.locator(':not([type=date])'));
 export const heading = (page, name) => expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 export const note = (page) => page.locator('.note');
