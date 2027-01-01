@@ -72,6 +72,7 @@ export function build() {
   const found = list('What the tests found');
   const kinds = list('Which test catches what');
   const left = list('What is not tested');
+  const sites = list('What free website testers say');
   const pictures = runs.reduce((t, r) => t + r.shots.length, 0);
   const bar = (label, before, after) => `<div class="cover"><dt>${label}</dt><dd><i style="width:${after}%"><b style="width:${(before / after) * 100}%"></b></i><span>${before} % before, <strong>${after} %</strong> now</span></dd></div>`;
   const html = `<!DOCTYPE html>
@@ -133,6 +134,7 @@ ${bad.length ? `<section class="in"><h2>What fails</h2><ul class="found">${bad.m
 ${found.length ? `<section class="in"><h2>${found.length} faults were found, and all are fixed</h2><p class="lead">Nearly all have a test of their own now, so they cannot come back without a warning. The real portal gets these fixes with its next release.</p><ol class="found">${found.map((f) => `<li><h3>${words(f.title)}</h3><span>${esc(f.by || '')}</span><p>${words(f.text)}</p></li>`).join('')}</ol></section>` : ''}
 ${kinds.length ? `<section class="in"><h2>Which test catches what</h2><ul class="kinds">${kinds.map((k) => `<li><h3>${words(k.title)}</h3><p>${words(k.text[0].toUpperCase() + k.text.slice(1))}</p></li>`).join('')}</ul></section>` : ''}
 ${numbers ? `<section class="in"><h2>How much of the code the tests run</h2><p class="lead">${numbers.unit} unit tests and ${cases.length} use cases. There were 143 unit tests before, and none in a browser.</p><dl>${numbers.cover.map((x) => bar(...x)).join('')}</dl></section>` : ''}
+${sites.length ? `<section class="in"><h2>What free website testers say</h2><ul class="found">${sites.map((k) => `<li><h3>${words(k.title)}</h3><p>${words(k.text)}</p></li>`).join('')}</ul></section>` : ''}
 ${left.length ? `<section class="trouble"><div class="in"><h2>What is not tested</h2><ul class="found">${left.map((k) => `<li><h3>${words(k.title)}</h3><p>${words(k.text)}</p></li>`).join('')}</ul></div></section>` : ''}
 <nav aria-label="Size of the pictures"><div class="in"><span>Use cases</span><div class="pick">${sizes.map((s, i) => `<button type="button" id="size-${s}" data-show="${s}" aria-pressed="${!i}">${SIZES[s]}</button>`).join('')}</div></div></nav>
 ${groups.map((g) => `<section class="in" id="${g.file}"><h2>${esc(g.about[0])}</h2>${g.about[1] ? `<p class="lead">${esc(g.about[1])}</p>` : ''}<ul class="cases">${g.cases.map(one).join('')}</ul></section>`).join('\n')}
