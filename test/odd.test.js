@@ -1,0 +1,23 @@
+// What robots, broken networks and unusual typing send. None of it may look like a fault of the portal, and nothing may be lost silently.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { db, dates, base, cadet, visitor, filled, stop } from './helper.js';
+
+after(stop);
+const now = dates.today();
+const sir = await visitor('sir');
+const c = cadet({ name: 'Asha' });
+const own = await visitor(c.reg_no);
+const rec = Number(db.run("INSERT INTO camp_records (cadet_id, type_id, name, start, end) VALUES (?,1,'CATC','2025-01-01','2025-01-10')", c.id).lastInsertRowid);
+const send = (v, url, body, headers = {}) => fetch(base + url, { method: 'POST', redirect: 'manual', body, headers: { cookie: v.cookie(), origin: base, ...headers } });
+
+test('a post without a form is refused politely on every page that takes one', async () => {
+  const anyone = await visitor();
+  for (const [v, url] of [[anyone, '/login'], [sir, '/password'], [sir, '/ano/schedule'], [sir, '/ano/schedule/plan'], [sir, '/ano/cadets/new'], [sir, '/ano/cadets/sheet'], [sir, '/ano/camps/new'],
+    [sir, '/ano/announcements/new'], [sir, '/ano/helpers'], [sir, '/ano/settings'], [sir, '/ano/previous/add'], [sir, '/ano/username'], [sir, '/ano/handover']]) {
+    for (const [body, type] of [[undefined, {}], ['{"a":1}', { 'content-type': 'application/json' }], ['{', { 'content-type': 'application/json' }]]) {
+      const res = await send(v, url, body, type);
+      assert.ok(res.status < 500, `${url} gave ${res.status}`);
+    }
+  }
+});

@@ -61,6 +61,7 @@ app.use((req, res, next) => {
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)ncc_note=([^;]*)/);
   if (m && req.method === 'GET') {
     try { req.note = decodeURIComponent(m[1]); } catch { /* ignore a damaged cookie */ }
+app.use((req, _res, next) => { req.body ??= {}; next(); }); // robots post without a form
     res.clearCookie('ncc_note', { path: '/' });
   }
   /** Redirect and show a short confirmation on the next page. */
