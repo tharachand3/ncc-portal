@@ -1,0 +1,51 @@
+# Runs every test on every push. GitHub sends an email when one fails.
+# Nothing here touches the real portal: the tests start their own copies with made-up cadets.
+name: Tests
+on: push
+permissions:
+  contents: read
+concurrency: # a newer push to the same branch takes the place of a run that is still going
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+
+  browser:
+    name: Browser tests (phone, computer, Safari)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            browser-tests/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: browser-tests
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: browser-tests
+      - run: npx playwright test
+        working-directory: browser-tests
+      - name: Keep the reports with their pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: reports
+          path: |
+            browser-tests/report/phone
+            browser-tests/report/playwright
+          retention-days: 14
