@@ -67,7 +67,8 @@ const plain = (v) => str(String(v ?? ''), 5000);
 /** `b` is what came back, `now` the values of the same boxes as they are saved now. A list, such as ticked cadets, is compared one by one. */
 export function untouched(b, now) {
   let was;
-  try { was = JSON.parse(b.was); } catch { return b; } // a page without it is taken as it is
+  try { was = JSON.parse(b.was); } catch { /* a page without it is taken as it is */ }
+  if (!was || typeof was !== 'object') return b;
   const before = sentBefore(b) || was;
   const out = { ...b };
   for (const [k, v] of Object.entries(now)) {

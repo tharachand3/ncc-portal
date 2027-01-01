@@ -32,3 +32,12 @@ test('an upload that breaks off half way says so, and keeps nothing', async () =
   }
   assert.equal(db.get('SELECT COUNT(*) n FROM documents').n + db.get('SELECT COUNT(*) n FROM photos').n, 0);
 });
+test('a damaged hidden box in a form is ignored', async () => {
+  const id = Number(db.run("INSERT INTO announcements (title, body, created_at) VALUES ('Dress','White',?)", now).lastInsertRowid);
+  const url = `/ano/announcements/${id}/edit`;
+  for (const was of ['null', '5', '"x"', '[]', '{']) {
+    const res = await sir.post(url, { ...filled(await sir.text(url), 'Save changes'), was, title: `Dress ${was.length}` });
+    assert.equal(res.status, 303, was);
+  }
+  assert.equal(db.get('SELECT title FROM announcements WHERE id = ?', id).title, 'Dress 1');
+});
