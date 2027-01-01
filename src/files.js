@@ -8,10 +8,12 @@ import { Oops } from './layout.js';
 const memory = (mb, files) => multer({
   storage: multer.memoryStorage(), defParamCharset: 'utf8', limits: { fileSize: mb * 1024 * 1024, files },
 });
-export const uploadDocs = memory(10, 5).array('files', 5);
-export const uploadPhotos = memory(8, 6).array('files', 6);
-export const uploadSheet = memory(3, 1).single('file');
-export const uploadBackup = memory(100, 1).single('file');
+/** An upload that breaks off half way is the network's fault, not the portal's. Limits keep their own words, see app.js. */
+const whole = (read) => (req, res, next) => read(req, res, (e) => next(!e || e instanceof multer.MulterError ? e : new Oops('The file did not arrive completely, so nothing was uploaded. Check the internet and try again.')));
+export const uploadDocs = whole(memory(10, 5).array('files', 5));
+export const uploadPhotos = whole(memory(8, 6).array('files', 6));
+export const uploadSheet = whole(memory(3, 1).single('file'));
+export const uploadBackup = whole(memory(100, 1).single('file'));
 
 /** Look at the actual bytes, not the file name. */
 export function sniff(b) {

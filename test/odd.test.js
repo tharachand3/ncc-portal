@@ -21,3 +21,14 @@ test('a post without a form is refused politely on every page that takes one', a
     }
   }
 });
+test('an upload that breaks off half way says so, and keeps nothing', async () => {
+  const part = (box) => `--zz\r\nContent-Disposition: form-data; name="${box}"; filename="a.jpg"\r\nContent-Type: image/jpeg\r\n\r\nabc`;
+  for (const [v, url, box] of [[sir, `/ano/cadets/${c.id}/documents`, 'files'], [sir, '/ano/cadets/import', 'file'], [sir, '/ano/backups/upload', 'file'], [own, `/me/camps/${rec}/photos`, 'files']]) {
+    for (const type of ['multipart/form-data; boundary=zz', 'multipart/form-data']) {
+      const res = await send(v, url, part(box), { 'content-type': type });
+      assert.equal(res.status, 400, `${url} with ${type}`);
+      assert.match(await res.text(), /did not arrive completely, so nothing was uploaded/);
+    }
+  }
+  assert.equal(db.get('SELECT COUNT(*) n FROM documents').n + db.get('SELECT COUNT(*) n FROM photos').n, 0);
+});
