@@ -111,3 +111,9 @@ test('a confirmation is not lost when the next page only sends the browser on', 
   assert.match(await res.text(), /class="note no-print" role="status">Password saved\./);
   assert.ok(!jar.has('ncc_note'), 'it is shown once');
 });
+test('a form never shows the value of a box as a stray word in the page', async () => {
+  const id = Number(db.run("INSERT INTO activities (date, kind, title, start, end, selected_only) VALUES (?,'parade','Parade','16:00','18:00',0)", now).lastInsertRowid);
+  const page = await (await sir.get(`/ano/schedule/${id}/edit`)).text();
+  assert.match(page, /name="selected_only" value="0" checked>/);
+  assert.match(page, /name="selected_only" value="1" *>/);
+});

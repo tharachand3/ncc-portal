@@ -33,6 +33,12 @@ const ANO = ({ c, held, open, over }, { join }) => ['/ano', '/ano/schedule', '/a
   '/ano/camps', '/ano/camps/new', `/ano/camps/${open}`, `/ano/camps/${open}/edit`, `/ano/camps/${over}/complete`, '/ano/announcements', '/ano/announcements/new', '/ano/register?batch=all', '/ano/register/ahead', '/ano/ranks', '/ano/helpers', '/ano/settings', '/ano/username', '/ano/backups', '/ano/handover', '/help', '/app', '/password', '/ano/nothing-here'];
 const OWN = ['/me', '/me/schedule', '/me/schedule/calendar', '/me/attendance', '/me/camps', '/me/profile', '/ano/schedule', '/ano/cadets/sheet', '/help'];
 
+/** Runs in the page: values that slipped into it where a word or nothing was meant, such as "undefined" or a lone 0 inside a tag. */
+function strays() {
+  const value = /^(\d+|null|undefined|nan|true|false|\[object.*)$/i;
+  const inTags = [...document.querySelectorAll('*')].flatMap((e) => [...e.attributes].filter((a) => value.test(a.name)).map((a) => `${e.tagName} has a stray ${a.name}`));
+  return [...inTags, ...(document.body.innerText.match(/\b(undefined|NaN|null)\b|\[object \w+\]/g) ?? [])];
+}
 /** Opens every page of a list at one width and collects what is wrong with each. */
 async function walk(page, urls, width, listen) {
   const wrong = [];
@@ -40,6 +46,7 @@ async function walk(page, urls, width, listen) {
     const res = await page.goto(url);
     if (res.status() >= 500 || (res.status() === 404 && !url.includes('nothing'))) wrong.push(`${url}: ${res.status()}`);
     await fits(page).catch((e) => wrong.push(`${url} at ${width}: ${e.message.split('\n').slice(0, 12).join(' ')}`));
+    wrong.push(...(await page.evaluate(strays)).map((x) => `${url}: ${x}`));
     if (!listen) continue;
     // A day in the calendar shows "4-6" and is read out in full. That is meant.
     const { violations } = await new AxeBuilder({ page }).disableRules(['label-content-name-mismatch']).analyze();

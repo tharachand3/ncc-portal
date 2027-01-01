@@ -132,7 +132,7 @@ export function audience(item, batchList, picked = new Set()) {
   const left = [...picked].filter((id) => !cadets.some((c) => c.id === id));
   return html`<fieldset data-audience><legend>Who is this for?</legend>
   <div class="row"><label class="check"><input type="radio" name="selected_only" value="0" ${!item.selected_only && raw('checked')}><span>Whole batches</span></label>
-  <label class="check"><input type="radio" name="selected_only" value="1" ${item.selected_only && raw('checked')}><span>Selected cadets only</span></label></div>
+  <label class="check"><input type="radio" name="selected_only" value="1" ${Boolean(item.selected_only) && raw('checked')}><span>Selected cadets only</span></label></div>
   <div data-when="0" class="row"><div class="row">${[...new Set([...batchList, ...mine.map(Number)])].map((b) => check('batches', b, `Batch ${b}`, mine.includes(String(b))))}</div>
   ${select('division', DIVISIONS, item.division, 'aria-label="SD or SW"')}<small>Leave every batch unticked to include all of them.</small></div>
   <div data-when="1">${field('Find a cadet', html`<input type="search" data-filter="#picker" placeholder="Name, number or batch">`)}
