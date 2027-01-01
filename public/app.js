@@ -61,7 +61,7 @@ $$('[data-quick]').forEach((bar) => {
     const { value } = bar.querySelector(`[data-value="${key}"]`);
     const rows = boxes.filter((x) => x.checked);
     rows.forEach((x) => { x.closest('tr').querySelector(`select[name^="${key}"]`).value = value; });
-    bar.querySelector('[data-ticked]').textContent = `Set for ${rows.length}. Press the green button below to save.`;
+    bar.querySelector('[data-ticked]').textContent = `Set for ${rows.length}. Now press the black button below to save.`;
   }));
   count();
 });
