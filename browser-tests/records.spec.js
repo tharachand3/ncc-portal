@@ -157,6 +157,7 @@ test('a senior cadet gets work for a day, and it is taken back', async ({ as, si
   await expect(sir.getByText(/Arun Prakash/).last()).toBeVisible();
   await shot(sir, 'What the helper did is listed', { full: true });
   await sure(sir, () => sir.getByRole('button', { name: /Stop|Take back|End/ }).first().click());
+  await expect(note(sir)).toBeVisible();
   await helper.goto('/ano/schedule');
   await expect(helper).toHaveURL(/\/me$/);
 });
