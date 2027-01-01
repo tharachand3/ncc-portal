@@ -203,6 +203,10 @@ $$('input[type=date]').forEach((box) => {
   Object.assign(text, { type: 'text', autocomplete: 'off', placeholder: box.name === 'dob' ? '5 aug 2006' : '8 aug', required: box.required, defaultValue: box.value ? pretty(box.value) : '' });
   const pick = document.createElement('button');
   Object.assign(pick, { type: 'button', className: 'btn', textContent: 'Calendar' });
+  const label = box.closest('label')?.querySelector('span')?.textContent || box.getAttribute('aria-label');
+  const hint = box.closest('label')?.querySelector('small')?.textContent;
+  if (hint) text.setAttribute('aria-description', hint);
+  if (label) { text.setAttribute('aria-label', label); pick.setAttribute('aria-label', `Calendar for ${label.toLowerCase()}`); } // or the button's word would be read as part of it
   box.required = false; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
   box.replaceWith(wrap);
   wrap.append(text, box, pick);
@@ -221,13 +225,13 @@ $$('input[type=date]').forEach((box) => {
     if (iso === null) msg = box.name === 'dob' ? 'Type the full date, like 5 aug 2006.' : 'Type a date like 8 aug or 8/8.';
     else if (iso && box.max && iso > box.max) msg = `Choose ${pretty(box.max)} or earlier.`;
     else if (iso && box.min && iso < box.min) msg = `Choose ${pretty(box.min)} or later.`;
+    const begins = camp && iso && campDates.start.box.value;
+    if (begins && camp === 'end' && iso < begins) msg = 'The last day is before the first day.';
+    if (begins && camp === 'reply' && iso > begins) msg = 'This is after the camp begins.';
     text.setCustomValidity(msg);
     if (iso !== null) box.value = iso;
     return iso;
   };
-    const begins = camp && iso && campDates.start.box.value;
-    if (begins && camp === 'end' && iso < begins) msg = 'The last day is before the first day.';
-    if (begins && camp === 'reply' && iso > begins) msg = 'This is after the camp begins.';
   text.addEventListener('input', check);
   text.addEventListener('focus', () => text.select());
   text.addEventListener('blur', () => { const iso = check(); if (iso) text.value = pretty(iso); });
