@@ -67,6 +67,18 @@ test('the portal does not answer: a save keeps the page and all that was typed, 
   await expect(page.getByText('Dress rehearsal')).toHaveCount(1);
 });
 
+test('the portal restarts while a page opens: the plain page looks again by itself', async ({ as, copy }) => {
+  const page = await onCopy(as, copy);
+  await page.goto('/ano/schedule');
+  await ready(page);
+  await page.reload();
+  await copy.stop();
+  await page.goto('/ano/cadets').catch(() => {});
+  await heading(page, 'The portal cannot be reached'); // the phone has internet, so nothing tells the page that the portal is back
+  await copy.start();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cadets', { timeout: 12000 });
+});
+
 test('coming back after a while shows the page of now, but what was begun is never taken away', async ({ sir }) => {
   await installed(sir);
   await sir.clock.install();

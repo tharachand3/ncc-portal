@@ -12,7 +12,11 @@ a { display: inline-block; margin-top: .8rem; padding: .7rem 1.4rem; border-radi
 <p>This phone has no internet just now, or the portal is not answering.</p>
 <p>If you had just pressed Save, open that page again later and check that it was saved.</p>
 <a href="">Try again</a></main>
-<script nonce="${nonce}">addEventListener('online', () => location.reload());</script></body></html>`;
+<script nonce="${nonce}">
+const look = () => fetch('/health', { cache: 'no-store' }).then((r) => { if (r.ok) location.reload(); }, () => {});
+addEventListener('online', look);
+setInterval(() => { if (!document.hidden) look(); }, 5000); // a phone does not always say when it is back, and never that the portal is
+</script></body></html>`;
 
 function noConnection() {
   const nonce = crypto.randomUUID();
@@ -20,7 +24,7 @@ function noConnection() {
     status: 503,
     headers: {
       'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
-      'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'`,
+      'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'`,
     },
   });
 }
