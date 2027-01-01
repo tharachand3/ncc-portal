@@ -45,6 +45,8 @@ export function askFirst(req, res, next) {
     body: html`<p class="lead">${ask.slice(0, 600)}</p><form method="post" action="${req.originalUrl}" class="actions">${kept}<button class="btn primary">Yes, go ahead</button><a class="btn" href="/" data-back>Go back</a></form>`,
   }));
 }
+/** Every password box has a frame, and the script puts a Show button into it. */
+const PASSWORDS = /<input\b[^>]*\btype="password"[^>]*>/g;
 export function page(req, { title, body, actions, at, alone }) {
   const u = req.user && !req.user.must_change && !alone ? req.user : null; // alone: without the menu
   const note = req.takeNote?.();
@@ -79,7 +81,7 @@ ${DEMO && html`<p class="demo no-print">Demo site. Every cadet here is made up. 
 ${note && html`<p class="note no-print" role="status">${note}</p>`}
 <div class="head"><h1>${title}</h1>${actions && html`<div class="actions no-print">${actions}</div>`}</div>
 ${body}
-</main></body></html>`.toString().replace(ASKS, '$1<input type="hidden" name="ask" value="$2">');
+</main></body></html>`.toString().replace(PASSWORDS, '<span class="passbox">$&</span>').replace(ASKS, '$1<input type="hidden" name="ask" value="$2">');
 }
 
 export const field = (label, input, hint) => html`<label class="field"><span>${label}</span>${input}${hint && html`<small>${hint}</small>`}</label>`;

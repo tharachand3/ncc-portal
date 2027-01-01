@@ -203,6 +203,22 @@ test('on a weak network one script does not arrive: the menu, the questions and 
   await shot(sir, 'The planner says that a part of it is missing');
 });
 
+test('the script of a page comes late, while someone types the password: no letter is lost', async ({ as }) => {
+  const page = await as(null, { serviceWorkers: 'block' });
+  let arrive;
+  const late = new Promise((ok) => { arrive = ok; });
+  await page.route('**/static/app.js*', async (r) => { await late; await r.continue(); });
+  await page.goto('/login', { waitUntil: 'commit' });
+  const password = page.locator('input[name=password]');
+  await password.click();
+  await page.keyboard.type('half-');
+  arrive();
+  await expect(page.getByRole('button', { name: 'Show password' })).toBeVisible();
+  await page.keyboard.type('typed');
+  await expect(password).toBeFocused();
+  await expect(password).toHaveValue('half-typed');
+});
+
 test('the whole menu can be reached on a small phone and on one held sideways', async ({ as, shot }) => {
   for (const viewport of [{ width: 320, height: 480 }, { width: 740, height: 360 }]) {
     const sir = await as('sir', { viewport });

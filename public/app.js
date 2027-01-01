@@ -29,14 +29,12 @@ on('form[data-autosubmit] select', 'change', (s) => s.form.requestSubmit());
 
 // A Show button in every password box, so a slip while typing can be seen.
 $$('input[type=password]').forEach((box) => {
-  const wrap = Object.assign(document.createElement('span'), { className: 'passbox' });
   const button = Object.assign(document.createElement('button'), { type: 'button' });
   const label = box.closest('label')?.querySelector('span')?.textContent;
   if (label) box.setAttribute('aria-label', label); // so the button's word is not read as part of the name of the box
   Object.assign(box, { autocapitalize: 'none', spellcheck: false });
   box.setAttribute('autocorrect', 'off');
-  box.replaceWith(wrap);
-  wrap.append(box, button);
+  box.after(button); // the box itself must not be moved: someone may be typing in it already
   const show = (yes) => {
     box.type = yes ? 'text' : 'password';
     button.textContent = yes ? 'Hide' : 'Show';

@@ -25,13 +25,14 @@ To measure how much of the browser scripts is tested: `COVERAGE=report/coverage 
 - **A unit test** checks one rule at a time, in milliseconds. It is the place for sums, dates and odd values: does 2 to 6 count as two parades?
 - **A browser test** checks the way from one page to the next. "Password saved" was written correctly and sent correctly, and still nobody ever saw it, because a page in between used it up. Only a test that walks the whole way can notice that.
 - **A crawl** opens every page with the longest and oddest content and measures it. It finds what nobody thinks of writing a test for.
-- **The same tests in another browser** show what was only luck in the first. In Safari's engine the scripts came in another order, and that is how the two faults of a weak network below were noticed.
+- **The same tests in another browser** show what was only luck in the first. In Safari's engine the scripts came in another order, and that is how the three faults of a weak network below were noticed.
 - **A log with an alert** catches the rest: what real people do on real phones that no test thought of.
 
 ## What the tests found
 
 - **Delete could delete without asking first** On a weak network the page is there before its script, and the question came from the script. Now a page of the portal asks it when the script has not. *The tests in Safari's engine*
 - **The Menu button did nothing when one of two scripts was lost** The page waited for a script that reads dates, and everything after it stopped. Now it does without. *The tests in Safari's engine*
+- **The password box let go of the keyboard in the middle of a word** On a slow network the script came while someone was typing, and moved the box. The next letters went nowhere. *The tests in Safari's engine*
 - **A camp photo opened larger than the screen** A rule against strangers' styles also stopped the browser from fitting a photo. *Browser test*
 - **A lone 0 stood inside the form for changing a parade** Nobody could see it, but it does not belong there. *Free website tester*
 - **"Password saved" was never shown** The same happened to the welcome with the username on the first day. A page in between used the message up. *Browser test*
