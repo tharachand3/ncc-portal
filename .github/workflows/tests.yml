@@ -1,7 +1,9 @@
 # Runs every test on every push. GitHub sends an email when one fails.
 # Nothing here touches the real portal: the tests start their own copies with made-up cadets.
 name: Tests
-on: push
+on:
+  push:
+    branches-ignore: [online-demo] # the same commits were tested on their own branch
 permissions:
   contents: read
 concurrency: # a newer push to the same branch takes the place of a run that is still going
