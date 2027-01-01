@@ -99,6 +99,7 @@ test('an announcement reaches its batch, is edited and is deleted', async ({ as,
   await sir.getByRole('link', { name: 'Edit' }).click();
   await box(sir, 'Title').fill('Bring the uniform');
   await sir.getByRole('button', { name: /Save|Publish/ }).click();
+  await expect(note(sir)).toBeVisible();
   await sir.goto('/ano/announcements');
   await expect(sir.getByText('Bring the uniform')).toBeVisible();
   await sure(sir, () => sir.getByRole('button', { name: 'Delete' }).click());

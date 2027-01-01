@@ -92,9 +92,11 @@ test('sir downloads a backup, and goes back to an earlier copy after a mistake',
   await page.goto('/setup');
   for (const [label, text] of [['Setup key', KEY], ['Username', 'ano2027'], ['New password', PASSWORD], ['New password again', PASSWORD]]) await box(page, label, label !== 'Username').fill(text);
   await page.getByRole('button', { name: 'Make the login' }).click();
+  await expect(page).not.toHaveURL(/setup/);
   await page.goto('/ano/cadets/sheet');
   await page.locator('[name=name_SD0]').fill('Arun Prakash');
   await page.getByRole('button', { name: 'Save names' }).click();
+  await expect(note(page)).toBeVisible();
   await page.goto('/ano/backups');
   await page.getByRole('button', { name: 'Make a copy now' }).click();
   await expect(note(page)).toHaveText('Copy made.');
@@ -109,6 +111,7 @@ test('sir downloads a backup, and goes back to an earlier copy after a mistake',
   await page.goto('/ano/cadets/sheet');
   await page.locator('[name=name_SD0]').fill('Wrong Name');
   await page.getByRole('button', { name: 'Save names' }).click();
+  await expect(note(page)).toBeVisible();
   await page.goto('/ano/backups');
   await page.getByText('Put back a downloaded copy').click();
   await page.locator('input[type=file]').setInputFiles({ name: 'photo.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip') });
@@ -129,6 +132,7 @@ test('sir downloads a backup, and goes back to an earlier copy after a mistake',
   await box(page, 'Username').fill('ano2027');
   await box(page, 'Password', true).fill(PASSWORD);
   await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page).not.toHaveURL(/login/);
   await page.goto('/ano/cadets');
   await expect(page.getByRole('link', { name: 'Arun Prakash' })).toBeVisible();
   await expect(page.getByText('Wrong Name')).toHaveCount(0);
