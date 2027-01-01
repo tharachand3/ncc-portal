@@ -57,7 +57,9 @@ main { padding: 2rem 2.75rem 5rem; max-width: 100rem; min-width: 0; }
   .side nav { margin-top: 1.75rem; display: grid; gap: 2px; }
 }
 @media (max-width: 59.99rem) {
-  .app .side { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid rgb(0 0 0 / .07); }
+  .app .side { border-bottom: 1px solid rgb(0 0 0 / .07); }
+  .has-js .app .side { position: sticky; top: 0; z-index: 5; } /* without the script the menu cannot be folded, and would cover the page */
+  .has-js .app .side:has(nav.open) { max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
   .side { padding: .65rem 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
   .has-js .menu-btn { display: block; background: rgb(0 0 0 / .05); color: var(--ink); border: 0; border-radius: 999px; font: inherit; font-weight: 600; padding: .4rem 1.05rem; min-height: 44px; }
   .side nav { flex-basis: 100%; padding: .6rem 0 .3rem; display: grid; gap: 2px; }
