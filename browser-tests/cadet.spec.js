@@ -23,7 +23,9 @@ test('camp photos: a wrong file is refused, a real one is shown, opened and dele
   went(portal, c);
   const page = await as(c);
   await page.goto('/me/camps');
-  const photo = await (await as(null, { viewport: { width: 2400, height: 1600 }, isMobile: false, deviceScaleFactor: 1 })).screenshot({ type: 'jpeg', quality: 60 }); // as large as a camera makes it
+  const camera = await as(null, { viewport: { width: 2400, height: 1600 }, isMobile: false, deviceScaleFactor: 1 });
+  await camera.goto('/login');
+  const photo = await camera.screenshot({ type: 'jpeg', quality: 60 }); // as large as a camera makes it
   const send = async (...files) => { await page.getByText('Add photos').click(); await page.locator('input[type=file]').setInputFiles(files); await page.getByRole('button', { name: 'Upload photos' }).click(); };
   await send({ name: 'not-a-photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('this is text') });
   await heading(page, 'That did not work');
