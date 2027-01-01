@@ -138,6 +138,7 @@ export async function fits(page) {
 }
 /** Opens the menu first where it is folded away, then follows a link in it. */
 export async function menu(page, name) {
+  await page.waitForLoadState(); // the button is there once the script has run
   const button = page.locator('.menu-btn');
   if (await button.isVisible() && await button.getAttribute('aria-expanded') !== 'true') await button.click();
   await page.locator('#nav').getByRole('link', { name, exact: true }).click();
