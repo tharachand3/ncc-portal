@@ -60,3 +60,15 @@ test('a name that nobody can see is a missing name', async () => {
   assert.equal((await sir.post('/ano/cadets/new', { name: 'ശ്രീ\u200dജ', division: 'SW', batch: 2024 })).status, 303);
   assert.ok(db.get('SELECT 1 FROM cadets WHERE name = ?', 'ശ്രീ\u200dജ'));
 });
+test('more names than one sheet can take are refused, not dropped', async () => {
+  const many = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`name_SD${i}`, `Person ${i}`]));
+  const before = db.get('SELECT COUNT(*) n FROM cadets').n;
+  for (const [url, top, more] of [['/ano/cadets/sheet', 400, { batch: 2025 }], ['/ano/previous/add', 300, { batch: 2015, all: '' }]]) {
+    const res = await sir.post(url, { ...more, ...many(top + 1) });
+    assert.equal(res.status, 400, url);
+    assert.match(await res.text(), new RegExp(`at most ${top} names`));
+  }
+  assert.equal(db.get('SELECT COUNT(*) n FROM cadets').n, before);
+  assert.equal((await sir.post('/ano/cadets/sheet', { batch: 2025, ...many(400) })).status, 303);
+  assert.equal(db.get('SELECT COUNT(*) n FROM cadets').n, before + 400);
+});

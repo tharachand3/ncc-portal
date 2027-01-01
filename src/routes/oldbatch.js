@@ -16,6 +16,7 @@ const OPTIONAL = [['reg_no', 'Regimental number', 40], ['rank', 'Rank', 10], ['c
 const EXTRAS = [0, 1, 2, 3, 4];
 const COLS = [['name', 'Name', 100], ...OPTIONAL, ...EXTRAS.map((n) => [`x${n}`, '', 300])];
 const BLANK = 8;
+const MOST = 300; // rows in one list
 
 function view(req, f, errors = []) {
   const bad = new Set(errors.map((e) => e.key));
@@ -45,7 +46,8 @@ r.post('/', (req, res) => {
   const b = req.body;
   const f = { batch: str(b.batch, 4), all: str(b.all), on: str(b.on), cols: arr(b.cols), labels: EXTRAS.map((n) => str(b[`label${n}`], 60)), rows: { SD: [], SW: [] } };
   for (const [d] of DIVS) {
-    for (let i = 0; i < 300 && b[`name_${d}${i}`] !== undefined; i++) {
+    if (str(b[`name_${d}${MOST}`])) throw new Oops(`The ${d} list can take at most ${MOST} names at a time, so nothing was saved. Go back and add the last ones in a second round.`);
+    for (let i = 0; i < MOST && b[`name_${d}${i}`] !== undefined; i++) {
       const x = Object.fromEntries(COLS.map(([k, , max]) => [k, str(b[`${k}_${d}${i}`], max).replace(/\s+/g, ' ')]));
       if (Object.values(x).some(Boolean)) f.rows[d].push(x);
     }

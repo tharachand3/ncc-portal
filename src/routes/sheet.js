@@ -15,6 +15,7 @@ export default r;
 const DIVS = [['SD', 'Senior Division'], ['SW', 'Senior Wing']];
 const COLS = [['name', 'Name', 100], ['course', 'Department', 120], ['section', 'Class (optional)', 120], ['reg_no', 'Regimental number (when it comes)', 40]];
 const BLANK = 5;
+const MOST = 400; // rows in one list
 
 const load = (batch) => all('SELECT id, name, division, course, section, reg_no, temp_id, certificate FROM cadets WHERE batch = ? AND active = 1 ORDER BY id', batch);
 /** The four boxes of a cadet as they are saved now. */
@@ -58,7 +59,8 @@ r.post('/', (req, res) => {
   const known = new Map(load(batch).map((c) => [c.id, c]));
   const before = sentBefore(b);
   for (const [d] of DIVS) {
-    for (let i = 0; i < 400 && b[`name_${d}${i}`] !== undefined; i++) {
+    if (str(b[`name_${d}${MOST}`])) throw new Oops(`The ${d} list can take at most ${MOST} names, so nothing was saved. Go back and take the last ones out.`);
+    for (let i = 0; i < MOST && b[`name_${d}${i}`] !== undefined; i++) {
       const key = `${d}${i}`;
       const x = { key, id: Number(b[`id_${key}`]) || null, drop: b[`drop_${key}`] === '1' && req.user.role === 'ano' };
       for (const [k, , max] of COLS) x[k] = str(b[`${k}_${key}`], max).replace(/\s+/g, ' ');
