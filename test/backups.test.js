@@ -116,7 +116,8 @@ test('downloading an old copy does not count as this week’s backup', async () 
   db.setMeta('downloaded_on', dates.addDays(dates.today(), -20));
   await sir.post('/ano/backups');
   const made = list()[0];
-  const old = made.id.replace(/^\d{4}-\d\d-\d\d/, dates.addDays(dates.today(), -12));
+  // The name of a copy holds the day in London time. From midnight to 5:30 in the morning that is the day before.
+  const old = made.id.replace(/^\d{4}-\d\d-\d\d/, dates.addDays(made.id.slice(0, 10), -12));
   fs.renameSync(folder(made), path.join(path.dirname(folder(made)), old));
   await (await sir.get(`/ano/backups/${old}/download`)).arrayBuffer();
   assert.match(await sir.text('/ano'), /The last one is 12 days old/);
