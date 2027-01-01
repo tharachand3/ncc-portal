@@ -1,6 +1,9 @@
 import path from 'node:path';
+import { watchProcess } from './errors.js';
 import { PORT, DEMO, DATA_DIR, LASTING_DIR, ON_RAILWAY } from './config.js';
 
+let server;
+watchProcess(() => Boolean(server?.listening));
 // Without lasting storage the portal would look fine and then lose every record at the next update. Better not to start.
 const lasting = LASTING_DIR && !path.relative(path.resolve(LASTING_DIR), DATA_DIR).startsWith('..');
 if (ON_RAILWAY && !lasting && !DEMO) {
@@ -10,7 +13,7 @@ if (ON_RAILWAY && !lasting && !DEMO) {
 
 const { app } = await import('./app.js');
 const { hasAno } = await import('./auth.js');
-const server = app.listen(PORT, () => {
+server = app.listen(PORT, () => {
   console.log(`NCC portal is running at http://localhost:${server.address().port}`);
   if (!hasAno()) console.log(DEMO ? 'No demo data yet. Run: npm run demo:reset' : 'No ANO account yet. Set SETUP_KEY and open /setup, or run: npm run create-ano');
 });
