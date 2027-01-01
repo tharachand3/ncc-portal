@@ -6,7 +6,7 @@ import path from 'node:path';
 import { all, get, run, tx, campChoices, pointKinds, settings } from '../db.js';
 import { html } from '../html.js';
 import { page, field, input, select, tag, empty, ribbons, figures, plural, Oops } from '../layout.js';
-import { str, need, int, date, oneOf } from '../forms.js';
+import { str, need, int, date, oneOf, campDays } from '../forms.js';
 import { pointsFor, pointsOf, batches, joiningBatch, RANKS, num, newTempId } from '../rules.js';
 import { today, addDays, fDate, fDay, fSpan, fRange, daysInclusive } from '../dates.js';
 import { hashPassword, tempPassword, setPassword } from '../auth.js';
@@ -352,8 +352,7 @@ r.post('/:id/earlier', (req, res) => {
 r.post('/:id/camps', (req, res) => {
   const c = find(req);
   const b = req.body;
-  const [s, e] = [date(b.start, 'The first day'), date(b.end, 'The last day')];
-  if (e < s) throw new Oops('The last day is before the first day.');
+  const [s, e] = campDays(b);
   if (e > today()) throw new Oops('This is for past camps. For a coming camp, use the Camps page.');
   const type = Number(b.type_id);
   if (!campChoices().some((t) => t.id === type)) throw new Oops('Choose a camp type.');

@@ -1,7 +1,7 @@
 // Announcing a camp: dates typed in short, and a new camp type made on the spot.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { db, dates, visitor, stop } from './helper.js';
+import { db, dates, cadet, visitor, stop } from './helper.js';
 import { readCampDay, readCampDays } from '../public/typed-dates.js';
 
 after(stop);
@@ -24,6 +24,11 @@ test('the last day follows the first day, and the reply date comes before it', (
   assert.equal(readCampDay('reply', '1 aug', now, '2027-08-10'), '2027-08-01');
   assert.equal(readCampDay('reply', '2 jan', now), '2027-01-02');
 });
+test('a last day before the first day is not read as next year, nor a late reply date as last year', () => {
+  assert.equal(readCampDay('end', '19 jan', now, '2027-01-21'), '2027-01-19', 'not a camp of a year');
+  assert.equal(readCampDay('reply', '26 jan', now, '2027-01-21'), '2027-01-26', 'not a year ago');
+  assert.equal(readCampDay('end', '2 jan', now, '2026-12-28'), '2027-01-02');
+});
 test('both days of a camp can be typed together', () => {
   for (const [s, want] of [['10 to 19 jan', '2027-01-10 2027-01-19'], ['10-19 jan', '2027-01-10 2027-01-19'], ['28 dec to 6 jan', '2026-12-28 2027-01-06'], ['28 dec - 6 jan', '2026-12-28 2027-01-06'],
     ['10/1 to 19/1', '2027-01-10 2027-01-19'], ['8 to 17 aug', '2027-08-08 2027-08-17'], ['28 dec to 6 jan 2027', '2026-12-28 2027-01-06']]) assert.equal(readCampDays(s, now)?.join(' '), want, s);
@@ -44,6 +49,17 @@ test('a new camp type is typed in the camp form and stays in the list', async ()
   assert.deepEqual({ ...made }, { name: 'Army attachment', points: 12 });
   assert.match(await sir.text('/ano/camps/new'), /Army attachment \(12 points\)/);
   assert.match(await sir.text('/ano/settings'), /Army attachment/, 'and Settings can change it');
+});
+test('a camp of more than two months is a slip, also when it is added to one cadet', async () => {
+  const sir = await visitor('sir');
+  const long = await sir.post('/ano/camps/new', camp({ name: 'A year', end: day(374) }));
+  assert.equal(long.status, 400);
+  assert.match(await long.text(), /This camp would last 365 days\. Check the last day\./);
+  assert.equal((await sir.post('/ano/camps/new', camp({ name: 'Two months', end: day(71) }))).status, 303);
+  const c = cadet();
+  const past = await sir.post(`/ano/cadets/${c.id}/camps`, { type_id: 1, name: 'Old', place: '', start: day(-400), end: day(-2) });
+  assert.match(await past.text(), /would last 399 days/);
+  assert.equal(db.all('SELECT 1 FROM camp_records').length, 0);
 });
 test('a name that is already there is not added twice, and a mistake adds nothing', async () => {
   const sir = await visitor('sir');

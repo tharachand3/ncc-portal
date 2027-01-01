@@ -61,9 +61,12 @@ export function readCampDay(box, text, today, start = '') {
   const p = parts(text);
   if (!p) return readDate(text, today); // today, tomorrow
   if (p.y) return make(p.y, p.m, p.d);
-  if (box === 'reply' && start) return nearest(p, start, -1);
   // A camp that began in the last few weeks can still be written down.
-  return nearest(p, box === 'end' && start ? start : box === 'reply' ? today : isoOf(Date.parse(today) - 30 * DAY), 1);
+  if (box === 'start' || !start) return nearest(p, box === 'reply' ? today : isoOf(Date.parse(today) - 30 * DAY), 1);
+  const way = box === 'end' ? 1 : -1;
+  const day = nearest(p, start, way);
+  // "19 jan" for a camp that begins on 21 jan is a slip, not the January a year later. The page then says what is wrong with it.
+  return day && Math.abs(Date.parse(day) - Date.parse(start)) > 183 * DAY ? nearest(p, start, -way) : day;
 }
 /** Both days of a camp typed together: "10 to 19 jan", "28 dec - 6 jan", "10/1 to 19/1/2027". Returns [first, last] or null. */
 export function readCampDays(text, today) {

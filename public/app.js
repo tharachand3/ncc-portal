@@ -225,6 +225,9 @@ $$('input[type=date]').forEach((box) => {
     if (iso !== null) box.value = iso;
     return iso;
   };
+    const begins = camp && iso && campDates.start.box.value;
+    if (begins && camp === 'end' && iso < begins) msg = 'The last day is before the first day.';
+    if (begins && camp === 'reply' && iso > begins) msg = 'This is after the camp begins.';
   text.addEventListener('input', check);
   text.addEventListener('focus', () => text.select());
   text.addEventListener('blur', () => { const iso = check(); if (iso) text.value = pretty(iso); });

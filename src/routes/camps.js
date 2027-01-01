@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { all, get, run, tx, campChoices } from '../db.js';
 import { html, raw } from '../html.js';
 import { page, field, input, select, check, tag, empty, dayBlock, campWhen, plural, Oops } from '../layout.js';
-import { str, need, int, date, ids, readBatches } from '../forms.js';
+import { str, need, int, date, ids, readBatches, campDays } from '../forms.js';
 import { pointsFor, batches, num } from '../rules.js';
 import { today, addDays, fDate, daysInclusive } from '../dates.js';
 import { once, opened, untouched } from '../saves.js';
@@ -72,8 +72,8 @@ function readType(b, current) {
 /** Checks everything first, so a new type is added only together with its camp. `save` gets the values; the text about the type comes back. */
 function saveCamp(b, current, save) {
   const [type, note] = readType(b, current);
-  const [s, e, by] = [date(b.start, 'The first day'), date(b.end, 'The last day'), date(b.reply_by, 'Reply by')];
-  if (e < s) throw new Oops('The last day is before the first day.');
+  const [s, e] = campDays(b);
+  const by = date(b.reply_by, 'Reply by');
   if (by > s) throw new Oops('The reply date must be on or before the first day of the camp.');
   const rest = [need(b.name, 'The camp name', 100), str(b.place, 100), s, e, by, int(b.seats_sd, 'Places for SD', 0, 500), int(b.seats_sw, 'Places for SW', 0, 500), readBatches(b), str(b.details, 3000)];
   tx(() => save([type(), ...rest]));

@@ -1,6 +1,6 @@
 // Reading and checking form values.
 import { Oops } from './layout.js';
-import { isDate, isTime, fullDate } from './dates.js';
+import { isDate, isTime, fullDate, daysInclusive } from './dates.js';
 
 /** A text box without the spaces around it. An emoji that the limit would cut in half is left out whole. */
 export const str = (v, max = 200) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max).replace(/[\ud800-\udbff]$/, '') : '');
@@ -43,3 +43,10 @@ export function readAudience(b) {
   };
 }
 export const readBatches = (b) => ids(b.batches).join(',');
+/** The first and the last day of a camp. Nobody holds a camp of more than two months, so that is a slip in the year or the month. */
+export function campDays(b) {
+  const [s, e] = [date(b.start, 'The first day'), date(b.end, 'The last day')];
+  if (e < s) throw new Oops('The last day is before the first day.');
+  if (daysInclusive(s, e) > 62) throw new Oops(`This camp would last ${daysInclusive(s, e)} days. Check the last day.`);
+  return [s, e];
+}
