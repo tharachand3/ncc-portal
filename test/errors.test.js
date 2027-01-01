@@ -157,3 +157,6 @@ test('a stored file that is gone is reported, not shown as a wrong address', asy
     assert.deepEqual(log.map((x) => x.what), ['This file is missing on the server.'], url);
   }
 });
+test('every page loads the script that reports faults before the others', async () => {
+  for (const page of [await sir.text('/ano'), await own.text('/me'), await (await visitor()).text('/login')]) assert.match(page, /<script src="\/static\/report\.js\?v=\w{10}"><\/script><script src="\/static\/app\.js/);
+});
