@@ -22,4 +22,12 @@ export const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 // A secret the owner of the server types on the host's own page. It opens /setup once, see src/routes/setup.js.
 export const SETUP_KEY = (process.env.SETUP_KEY || '').trim();
 
+/** Whom to tell when something breaks. Set on the host's own page, never in the code, because the code is public. */
+const contact = (process.env.SUPPORT_CONTACT || '').split(/[,;\n]/).map((x) => x.trim());
+export const SUPPORT = {
+  name: (process.env.SUPPORT_NAME || '').trim().slice(0, 60),
+  email: contact.find((x) => /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(x)) || '',
+  phone: contact.find((x) => /^\+?[\d ()-]{7,20}$/.test(x)) || '',
+};
+
 fs.mkdirSync(FILES_DIR, { recursive: true });
