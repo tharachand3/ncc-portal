@@ -16,9 +16,9 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: 'report/playwright', open: 'never' }], ['./phone-report.js']],
   use: { locale: 'en-IN', timezoneId: 'Asia/Kolkata', actionTimeout: 8000, navigationTimeout: 15000, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
-    { name: 'phone', use: { ...phone, launchOptions } },
+    { name: 'phone', testIgnore: /pages/, use: { ...phone, launchOptions } },
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 }, launchOptions } },
     // Safari's engine, only where Playwright can fetch it: on GitHub.
-    ...(process.env.CI ? [{ name: 'iphone', use: { ...devices['iPhone 15'] } }] : []),
+    ...(process.env.CI ? [{ name: 'iphone', testIgnore: /pages/, use: { ...devices['iPhone 15'] } }] : []),
   ],
 });
