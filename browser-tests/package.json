@@ -1,0 +1,14 @@
+{
+  "name": "ncc-portal-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "Opens the portal in a real browser and uses it like the ANO, a helper and a cadet",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report report/playwright"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
+}

@@ -4,3 +4,4 @@ data-demo/
 .env
 *.log
 backups/
+browser-tests/report/
