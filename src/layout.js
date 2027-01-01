@@ -22,8 +22,9 @@ export const stamp = (...names) => {
   return text;
 };
 
+/** With a status of 500 or more it is a fault of the portal and goes to the log, so those words must never hold a name. */
 export class Oops extends Error {
-  constructor(message, status = 400) { super(message); this.status = status; }
+  constructor(message, status = 400) { super(message); this.status = status; this.ours = true; }
 }
 
 const NAV = {
