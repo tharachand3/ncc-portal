@@ -103,7 +103,7 @@ export const test = plain.extend({
       const see = (b) => { c.log += b; const m = c.log.slice(from).match(/localhost:(\d+)/); if (m) { c.port = Number(m[1]); c.url = `http://localhost:${c.port}`; ok(c); } };
       c.process.stdout.on('data', see);
       c.process.stderr.on('data', see);
-      c.process.on('exit', (code) => { c.ended = code; no(new Error(`The portal stopped: ${c.log}`)); });
+      c.process.on('exit', (code) => { c.ended = code ?? 'killed'; no(new Error(`The portal stopped: ${c.log}`)); });
       c.ended = null;
     });
     c.stop = () => new Promise((ok) => { if (c.ended !== null) return ok(); c.process.on('exit', ok); c.process.kill('SIGKILL'); });
