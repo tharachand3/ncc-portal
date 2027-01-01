@@ -12,6 +12,7 @@ import { checkPassword, limiter } from '../auth.js';
 import { today, fDate, fTime, daysInclusive } from '../dates.js';
 import { TIME_ZONE, DATA_DIR, DEMO } from '../config.js';
 import { uploadBackup, room } from '../files.js';
+import { logError } from '../errors.js';
 import { list, find, folder, problemWith, stage, inUse } from '../backups.js';
 
 const r = Router();
@@ -29,7 +30,7 @@ export function dailyCopy() {
   if (checked === now || DEMO) return;
   checked = now;
   if (!get('SELECT 1 FROM cadets') || list().some((b) => b.kind === 'daily' && day.format(b.at) === now)) return;
-  try { backup('daily'); } catch (e) { console.error('The daily copy failed.', e); }
+  try { backup('daily'); } catch (e) { logError(e, { page: 'the daily copy' }); }
 }
 /** Days since the ANO last saved a copy outside the server, or null if never. */
 export const daysSinceDownload = () => { const d = getMeta('downloaded_on'); return d && daysInclusive(d, today()) - 1; };
@@ -72,7 +73,7 @@ async function send(res, b) {
   add('ncc.db', path.join(dir, 'ncc.db'));
   for (const f of fs.readdirSync(path.join(dir, 'files'))) add(`files/${f}`, path.join(dir, 'files', f));
   res.attachment(`ncc-portal-backup-${day.format(b.at)}.zip`).type('zip');
-  zip.generateNodeStream({ streamFiles: true, compression: 'STORE' }).on('error', (e) => { console.error(e); res.destroy(); }).pipe(res);
+  zip.generateNodeStream({ streamFiles: true, compression: 'STORE' }).on('error', (e) => { logError(e, { page: 'a backup download' }); res.destroy(); }).pipe(res);
   inUse.add(b.id);
   res.on('close', () => inUse.delete(b.id));
   // What counts is the day the copy was made. An old copy downloaded today does not save this week's records.

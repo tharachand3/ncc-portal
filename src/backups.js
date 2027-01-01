@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { logError } from './errors.js';
 import { DATA_DIR, FILES_DIR, DB_VERSION, APP_VERSION } from './config.js';
 
 export const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
@@ -84,5 +85,5 @@ export function beforeUpdate(conn) {
   try {
     if (conn.prepare("SELECT 1 FROM sqlite_master WHERE name = 'cadets'").get()) console.log(`A new version is starting. The records were copied first, to ${snapshot(conn, 'update').id}.`);
     fs.writeFileSync(RUN_BY, APP_VERSION);
-  } catch (e) { console.error('The copy before this update could not be made. Is the disk full?', e); } // still let people in
+  } catch (e) { logError(e, { page: 'the copy before an update' }); } // still let people in
 }
