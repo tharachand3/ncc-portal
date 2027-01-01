@@ -141,7 +141,7 @@ test('a fault outside any page is logged too, and the portal stops so that the h
 test('a portal that cannot start says why', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ncc-start-'));
   fs.writeFileSync(path.join(dir, 'ncc.db'), 'this is not a database, and it is long enough to be looked at');
-  const p = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', new URL('../src/server.js', import.meta.url).pathname], { encoding: 'utf8', env: { ...process.env, DATA_DIR: dir, DEMO: '', PORT: '0' } });
+  const p = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', new URL('../src/server.js', import.meta.url).pathname], { encoding: 'utf8', env: { ...process.env, DATA_DIR: dir, DEMO: '', PORT: '0', RAILWAY_ENVIRONMENT_ID: '', RAILWAY_VOLUME_MOUNT_PATH: '' } });
   assert.equal(p.status, 1);
   const x = JSON.parse(p.stderr.trim());
   assert.deepEqual([x.page, x.what], ['the start', 'file is not a database']);
