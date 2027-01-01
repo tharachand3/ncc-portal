@@ -121,6 +121,10 @@ const myPhoto = (req) => {
   if (!p) throw new Oops('That photo was not found.', 404);
   return p;
 };
-r.get('/photos/:id', (req, res) => { const p = myPhoto(req); res.type(p.mime).sendFile(openFile(p.stored), { dotfiles: 'allow', cacheControl: false }); });
+r.get('/photos/:id', (req, res) => {
+  const p = myPhoto(req);
+  res.set('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'"); // or the browser may not fit a photo to the screen
+  res.type(p.mime).sendFile(openFile(p.stored), { dotfiles: 'allow', cacheControl: false });
+});
 r.post('/photos/:id/delete', (req, res) => { const p = myPhoto(req); run('DELETE FROM photos WHERE id = ?', p.id); removeFiles([p.stored]); res.done('/me/camps', 'Photo deleted.'); });
 r.get('/profile', (req, res) => res.send(page(req, { title: 'My details', body: html`${detailsList(req.me, false)}${awardList(req.me)}<p class="muted">Something wrong? Speak to the ANO, who can correct it.</p>` })));

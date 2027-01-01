@@ -23,7 +23,7 @@ test('camp photos: a wrong file is refused, a real one is shown, opened and dele
   went(portal, c);
   const page = await as(c);
   await page.goto('/me/camps');
-  const photo = await page.screenshot({ type: 'jpeg', quality: 60 });
+  const photo = await (await as(null, { viewport: { width: 2400, height: 1600 }, isMobile: false, deviceScaleFactor: 1 })).screenshot({ type: 'jpeg', quality: 60 }); // as large as a camera makes it
   const send = async (...files) => { await page.getByText('Add photos').click(); await page.locator('input[type=file]').setInputFiles(files); await page.getByRole('button', { name: 'Upload photos' }).click(); };
   await send({ name: 'not-a-photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('this is text') });
   await heading(page, 'That did not work');
@@ -36,6 +36,9 @@ test('camp photos: a wrong file is refused, a real one is shown, opened and dele
   await expect(pictures).toHaveCount(2);
   await expect.poll(() => pictures.first().evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
   await shot(page, 'Two photos are on the camp');
+  await page.goto(await pictures.first().getAttribute('src')); // tapped, a photo opens by itself and fits the screen
+  await expect.poll(() => page.evaluate(() => document.images[0].getBoundingClientRect().width <= visualViewport.width + 1)).toBe(true);
+  await page.goBack();
   const other = await as(unit.cadets[1]);
   const address = new URL(await pictures.first().getAttribute('src'), page.url()).pathname;
   expect((await other.request.get(address)).status(), 'another cadet cannot open the photo').toBe(404);
