@@ -22,7 +22,7 @@ const row = (key, x) => html`<tr><td><span class="js" data-named><strong>${x.nam
   <td>${pointsBox(`${key}_points${x.id}`, x.points)}</td><td><label class="check"><input type="checkbox" name="${key}_remove" value="${x.id}"><span>Remove</span></label></td></tr>`;
 /** The empty row stays hidden until the button is pressed. Without JavaScript it is always shown. */
 const blank = (key, hint) => html`<tr data-blank class="nojs"><td>${nameBox(`${key}_name_new`, '', `placeholder="${hint}"`)}</td><td>${pointsBox(`${key}_points_new`, '', 'placeholder="Points"')}</td><td></td></tr>`;
-const head = html`<thead><tr><th>Name</th><th>Points</th><th></th></tr></thead>`;
+const head = html`<thead><tr><th>Name</th><th>Points</th><th><span class="sr">Remove</span></th></tr></thead>`;
 const more = (text) => html`<button type="button" class="btn small js" data-addrow>${text}</button>`;
 const kinds = () => pointKinds().filter((k) => k.active);
 /** What the boxes of this page hold. */

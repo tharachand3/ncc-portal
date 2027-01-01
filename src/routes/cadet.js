@@ -59,7 +59,7 @@ r.get('/', (req, res) => {
   const news = all(`SELECT a.* FROM announcements a JOIN cadets c ON c.id = ? WHERE ${NOTICE_FOR} ORDER BY a.pinned DESC, a.created_at DESC, a.id DESC LIMIT 20`, c.id);
   res.send(page(req, {
     title: c.name,
-    body: html`<p class="lead">${c.rank}, ${c.division}, batch ${c.batch}</p>${dayPanel({ items, next: next.find((a) => !a.cancelled), actions })}${urgent.map(campCard)}
+    body: html`<p class="lead">${c.rank}, ${c.division}, batch ${c.batch}</p>${dayPanel({ items, next: next.find((a) => !a.cancelled), actions })}${urgent.length > 0 && html`<h2 class="sr">Camps that wait for your answer</h2>${urgent.map(campCard)}`}
     ${homeCalendar('/me/schedule', links, c)}
     ${keyFigures(c)}<section class="mine"><div><h2>Camps attended</h2>${ribbons(recs)}${c.noCamp && html`<p>${tag('You have not been to a camp yet', 'warn')}</p>`}</div></section>
     <div class="cols"><section><h2>Coming up</h2>${next.length ? html`${agenda(next)}` : empty('Nothing in the next two weeks.')}</section>

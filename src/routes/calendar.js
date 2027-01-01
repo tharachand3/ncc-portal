@@ -114,7 +114,7 @@ export async function calendarPage(req, res, { base, to, cadet = null }) {
     <nav class="tabs" aria-label="Which months">${p.tabs.map((t) => html`<a href="${q(t.key)}" ${t.key === p.show && raw('aria-current="page"')}>${t.name}</a>`)}</nav>
     <p>${plural(parades, 'parade')}, ${events} ${events === 1 ? 'event or duty' : 'events and duties'} and ${plural(data.camps.length, 'camp')}. Tap a day to open it.</p>${legend}
     ${foreign && html`<p class="muted">The PDF can only show English letters. For titles in Tamil or Hindi, download the Excel file.</p>`}
-    <div class="minis">${monthsBetween(p.first, p.last).map((m) => monthCard(m, data, to))}</div>
+    <h2 class="sr">Months</h2><div class="minis">${monthsBetween(p.first, p.last).map((m) => monthCard(m, data, to))}</div>
     <p class="after">${p.y > 2000 && html`<a class="btn small" href="${q('year', p.y - 1)}">Year ${p.y - 1}-${String(p.y).slice(2)}</a>`}${p.y < 2098 && html`<a class="btn small" href="${q('year', p.y + 1)}">Year ${p.y + 1}-${String(p.y + 2).slice(2)}</a>`}</p>`,
   }));
 }

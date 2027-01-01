@@ -49,7 +49,7 @@ r.get('/', (req, res) => {
     <div class="planbar"><fieldset class="mode"><legend>Usual time</legend><label><input type="radio" name="mode" value="16:00" checked><span>4 to 6</span></label><label><input type="radio" name="mode" value="14:00"><span>2 to 6</span></label></fieldset>
     <div class="field typed"><label for="typed">Type dates and press Enter</label><div class="row"><input id="typed" autocomplete="off" placeholder="8 aug, 12 aug 2-6, 15 to 20 aug" aria-describedby="typedhelp"><button type="button" class="btn" data-addtyped>Add</button></div>
     <small id="typedhelp" data-typedhelp role="status">Add 2-6 or 4-6 after a date to change only that day. Or tap days below: once to add, again to change the time, again to remove. 2 to 6 counts as 2 parades.</small></div></div>
-    <div class="minis">${[0, 1, 2, 3, 4, 5].map((i) => month(s.from + i))}</div>
+    <h2 class="sr">Days</h2><div class="minis">${[0, 1, 2, 3, 4, 5].map((i) => month(s.from + i))}</div>
     <details><summary>Place, notes or only some cadets (now: everyone, SD and SW)</summary><div class="stack"><div class="row">${field('Title', input('title', 'Parade', 'required maxlength="100"'))}${field('Place', input('venue', '', 'maxlength="100"'))}</div>
     ${audience({}, batches())}${field('Notes for cadets', html`<textarea name="notes" rows="2" maxlength="1000"></textarea>`)}</div></details>
     <div data-chosen></div>

@@ -40,7 +40,7 @@ const heads = (s, every) => ['S. No.', 'Regimental number', 'Rank', 'Cadet name'
   'Total parade points', ...s.types.map((t) => `${t.name} (${t.points} pts)`), 'Total camp points', ...(s.kinds || []).map((k) => `${k.name} (${k.points} pts)`), 'Total points'];
 const cells = (x, i, every) => [i + 1, x.reg_no, x.rank, x.name, ...(every ? [x.batch, x.division] : []), ...x.years.flatMap((y) => [y.events, y.parades]), x.paradePoints, ...x.camps.map((n) => n || ''), x.campPoints, ...(x.extra || []).map((n) => n || ''), x.total];
 /** `last(row)` fills the New rank column. Without it the sheet is only for looking, and ends with the total. */
-const table = (s, last, every) => html`<div class="scroll"><table class="sheet ${last ? '' : 'look'}"><thead><tr>${[...heads(s, every), ...(last ? ['New rank'] : [])].map((h) => html`<th>${h}</th>`)}</tr></thead>
+const table = (s, last, every) => html`<div class="scroll" tabindex="0" role="region" aria-label="Points of each cadet"><table class="sheet ${last ? '' : 'look'}"><thead><tr>${[...heads(s, every), ...(last ? ['New rank'] : [])].map((h) => html`<th>${h}</th>`)}</tr></thead>
   <tbody>${s.rows.map((x, i) => html`<tr>${cells(x, i, every).map((v, n, row) => html`<td class="${{ 0: 'n sno', 1: 'no', 3: 'name', [row.length - 1]: 'n sum' }[n] || 'n'}">${v}${n === 1 && !last && html`<span class="small-only">${x.rank}${every && `, ${x.division}, batch ${x.batch}`}</span>`}</td>`)}${last && html`<td class="new">${last(x)}</td>`}</tr>`)}</tbody></table></div>
   <p class="muted small-only">The points of each year are in the Excel file, or here on a wider screen.</p>`;
 /** The Excel file: the paper "Issue of rank" sheet of one batch, or a list of points when `look` says what it is a list of. */
