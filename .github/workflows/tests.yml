@@ -46,6 +46,7 @@ jobs:
         working-directory: browser-tests
       - run: npx playwright install --with-deps ${{ matrix.engine }}
         working-directory: browser-tests
+        timeout-minutes: 6 # it hung once, and then nothing else ran
       - run: npx playwright test ${{ matrix.projects }}
         working-directory: browser-tests
       - name: What was on the page when a test failed
