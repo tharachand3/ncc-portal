@@ -13,6 +13,8 @@ import phone, { installPage } from './routes/phone.js';
 import ano from './routes/ano.js';
 import cadet from './routes/cadet.js';
 import { dailyCopy } from './routes/backups.js';
+import help, { refBox, whom } from './routes/help.js';
+import { logError, pageName, roleOf } from './errors.js';
 import { savedOnce } from './saves.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -81,6 +83,7 @@ app.use((req, res, next) => {
 app.use(savedOnce);
 
 app.get('/app', installPage);
+app.use('/help', help);
 app.use('/setup', setup);
 app.use(account);
 app.use('/ano', ano);
@@ -89,17 +92,25 @@ app.use('/me', cadet);
 app.use((_req, _res, next) => next(new Oops('This page does not exist, or it was removed.', 404)));
 app.use((err, req, res, _next) => {
   let status = err.status || 500;
-  let msg = err instanceof Oops ? err.message : status < 500 ? 'This address is not complete or has a mistake in it. Go back and try again.' : 'Something went wrong on the server. Nothing was saved. Try again.';
+  let msg = err instanceof Oops ? err.message : status < 500 ? 'This address is not complete or has a mistake in it. Go back and try again.'
+    : req.method === 'GET' ? 'This page could not be shown. Try once more in a minute.' : 'Something broke, and what you entered was most likely not saved. Open that page again and look before you enter it once more.';
   if (err instanceof multer.MulterError) {
     status = 400;
     msg = err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large. Reduce its size and try again.'
       : 'Too many files at once. Upload fewer and try again.';
   }
   if (status === 413) msg = 'This is too much for one save, so nothing was saved. Go back, take half of it out and save it in two parts.';
-  if (status >= 500) console.error(err);
+  const ref = status >= 500 && logError(err, { page: pageName(req.method, req.originalUrl), status, who: roleOf(req.user) });
   if (res.headersSent) return res.end();
-  res.status(status).send(page(req, {
-    title: status === 404 ? 'Page not found' : 'That did not work',
-    body: html`<p class="lead">${msg}</p>${status === 401 && req.method === 'POST' ? loginAgain(req) : html`<p><a class="btn" href="/" data-back>Go back</a></p>`}`,
-  }));
+  res.status(status);
+  try {
+    res.send(page(req, {
+      title: status === 404 ? 'Page not found' : ref ? 'Something went wrong' : 'That did not work',
+      body: html`<p class="lead">${msg}</p>${ref && html`${refBox(ref)}<p>If it happens again:</p>${whom(req, ref)}`}
+      ${status === 401 && req.method === 'POST' ? loginAgain(req) : html`<p><a class="btn" href="/" data-back>Go back</a></p>`}`,
+    }));
+  } catch (e) { // not even this page can be made
+    logError(e, { page: 'the page for faults', status });
+    res.type('text').send(`The portal is not working just now. Try again in a few minutes. Code: ${ref || status}`);
+  }
 });

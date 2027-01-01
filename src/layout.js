@@ -58,7 +58,7 @@ export function page(req, { title, body, actions, at }) {
   ${u && html`<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
   <nav id="nav" aria-label="Main">${nav.slice(0, nav.length - lent.length).map(link)}
   ${lent.length > 0 && html`<div class="lent"><span>Given by the ANO until ${fRange(u.until, u.until)}</span>${lent.map(link)}</div>`}
-  <div class="who"><span>${u.role === 'ano' ? 'ANO' : u.name}</span><a href="/password">Change password</a><a class="get-app" href="/app">Put it on your phone</a>
+  <div class="who"><span>${u.role === 'ano' ? 'ANO' : u.name}</span><a href="/password">Change password</a><a class="get-app" href="/app">Put it on your phone</a><a href="/help">Help</a>
   <form method="post" action="/logout"><button class="linkish">Log out</button></form></div></nav>`}
 </header>
 <main id="main">
