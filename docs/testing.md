@@ -34,6 +34,7 @@ To measure how much of the browser scripts is tested: `COVERAGE=report/coverage 
 - **The menu covered the whole page** On a phone, when a script did not load, the open menu stuck to the screen and nothing under it could be tapped. *Browser test*
 - **Log out could not be reached on a small phone** The open menu was taller than the screen and did not scroll. *Browser test*
 - **The no-internet page stayed up after the portal was back** It waited for the phone to say that it is online, and a phone never says that the portal is. *Browser test*
+- **Without internet, nothing seemed to happen in the app** The line that says why stood under the open menu, out of sight. *Looking at the pictures*
 - **A heading showed through the bar with the Save button** The bar was too transparent to read on some pages. *Looking at the pictures*
 - **A long word or web address pushed pages wider than the phone** Seen on announcements, camps, documents and the list on Home. *Crawl*
 - **Three pages did not fit a screen of 320** The old batches, completing a batch and the certificates. *Crawl*
