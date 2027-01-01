@@ -72,3 +72,13 @@ test('more names than one sheet can take are refused, not dropped', async () => 
   assert.equal((await sir.post('/ano/cadets/sheet', { batch: 2025, ...many(400) })).status, 303);
   assert.equal(db.get('SELECT COUNT(*) n FROM cadets').n, before + 400);
 });
+test('one cadet is written as one cadet', async () => {
+  db.run('DELETE FROM cadets WHERE id <> ?', c.id);
+  db.run('DELETE FROM users WHERE cadet_id = ?', c.id);
+  const page = await sir.text('/ano/cadets');
+  assert.match(page, /1 cadet has no login yet/);
+  assert.match(page, /Make a login for 1 cadet\?/);
+  assert.match(page, /1 cadet in total/);
+  const camp = Number(db.run("INSERT INTO camps (type_id, name, start, end, reply_by) VALUES (1,'Cadre',?,?,?)", dates.addDays(now, -5), dates.addDays(now, -1), dates.addDays(now, -6)).lastInsertRowid);
+  assert.match(await sir.next(await sir.post(`/ano/camps/${camp}/complete`, { cadets: c.id })), /Camp closed\. 1 cadet now has it on their record/);
+});

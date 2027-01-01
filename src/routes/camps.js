@@ -48,7 +48,7 @@ const boxes = (k) => ({ ...Object.fromEntries(EDIT.map((x) => [x, k[x]])), batch
 const campForm = (k, button, back) => {
   const mine = (k.batches || '').split(',');
   return html`<form method="post" class="stack">${k.id ? opened(boxes(k)) : once()}${field('Camp name', input('name', k.name, 'required maxlength="100"'))}
-  <div class="row">${field('Type', select('type_id', [...campChoices(k.type_id).map((t) => [t.id, `${t.name} (${t.points} points)`]), ['new', '+ Type a new name']], k.type_id))}${field('Place', input('place', k.place, 'maxlength="100"'))}</div>
+  <div class="row">${field('Type', select('type_id', [...campChoices(k.type_id).map((t) => [t.id, `${t.name} (${plural(t.points, 'point')})`]), ['new', '+ Type a new name']], k.type_id))}${field('Place', input('place', k.place, 'maxlength="100"'))}</div>
   <div class="row" data-newtype>${field('Name of the new type', input('type_name', '', 'maxlength="80" autocomplete="off"'), 'For example, Army attachment camp. It stays in the list for next time.')}${field('Points for it', input('type_points', '', 'type="number" min="0" max="200" inputmode="numeric"'), 'What each cadet gets for attending.')}</div>
   <div class="row">${field('First day', input('start', k.start, 'type="date" required data-camp="start"'), 'Type 8 aug, or both days: 8 to 17 aug.')}${field('Last day', input('end', k.end, 'type="date" required data-camp="end"'))}${field('Reply by', input('reply_by', k.reply_by, 'type="date" required data-camp="reply"'))}</div>
   <div class="row">${field('Places for SD', input('seats_sd', k.seats_sd ?? 0, 'type="number" min="0" max="500" required'))}${field('Places for SW', input('seats_sw', k.seats_sw ?? 0, 'type="number" min="0" max="500" required'))}</div>
@@ -179,7 +179,7 @@ r.get('/:id/complete', (req, res) => {
   const list = eligible(k).sort((a, b) => (b.reply.selection === 'selected') - (a.reply.selection === 'selected'));
   res.send(page(req, {
     title: `Who attended ${k.name}?`,
-    body: html`<p class="lead">Selected cadets are already ticked. Untick anyone who did not go, and tick anyone who joined later. Each gets ${k.points} points.</p>
+    body: html`<p class="lead">Selected cadets are already ticked. Untick anyone who did not go, and tick anyone who joined later. Each gets ${plural(k.points, 'point')}.</p>
     <form method="post" class="stack"><input type="search" data-filter="#went" placeholder="Find by name" aria-label="Find by name"><div class="picker" id="went">${list.map((c) => html`<label class="check"><input type="checkbox" name="cadets" value="${c.id}" ${c.reply.selection === 'selected' && raw('checked')}><span>${c.name} <small>${c.division}, ${c.batch}, ${num(c)}</small></span></label>`)}</div>
     <div class="actions"><button class="btn primary">Save and close camp</button><a class="btn" href="/ano/camps/${k.id}">Go back</a></div></form>`,
   }));
@@ -195,5 +195,5 @@ r.post('/:id/complete', (req, res) => {
     for (const c of went) run('INSERT INTO camp_records (cadet_id, type_id, camp_id, name, place, start, end) VALUES (?,?,?,?,?,?,?)', c, k.type_id, k.id, k.name, k.place, k.start, k.end);
     run("UPDATE camps SET status = 'completed' WHERE id = ?", k.id);
   });
-  res.done(`/ano/camps/${k.id}`, `Camp closed. ${went.length} cadets now have it on their record.`);
+  res.done(`/ano/camps/${k.id}`, `Camp closed. ${went.length === 1 ? '1 cadet now has' : `${went.length} cadets now have`} it on their record.`);
 });

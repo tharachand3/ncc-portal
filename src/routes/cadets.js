@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { all, get, run, tx, campChoices, pointKinds, settings } from '../db.js';
 import { html } from '../html.js';
-import { page, field, input, select, tag, empty, ribbons, figures, Oops } from '../layout.js';
+import { page, field, input, select, tag, empty, ribbons, figures, plural, Oops } from '../layout.js';
 import { str, need, int, date, oneOf } from '../forms.js';
 import { pointsFor, pointsOf, batches, joiningBatch, RANKS, num, newTempId } from '../rules.js';
 import { today, addDays, fDate, fDay, fSpan, fRange, daysInclusive } from '../dates.js';
@@ -133,11 +133,11 @@ r.get('/', (req, res) => {
     ${select('division', [['', 'SD and SW'], 'SD', 'SW'], division, 'aria-label="Division"')}
     ${select('show', [['', 'All current cadets'], ['need', 'No camp yet'], ['low', `Attendance below ${min}%`], ['awaited', 'Number awaited']], show, 'aria-label="Show"')}
     <button class="btn nojs">Show</button><input type="search" data-tablefilter="#cadets" placeholder="Find by name or number" aria-label="Find by name or number"></form>
-    ${noLogin > 0 && html`<form method="post" action="/ano/cadets/logins" class="tip" data-confirm="Make logins for ${noLogin} cadets? You get one page to print with their temporary passwords.">${once()}<span>${noLogin} cadets have no login yet.</span><button class="btn small">Make their logins</button></form>`}
+    ${noLogin > 0 && html`<form method="post" action="/ano/cadets/logins" class="tip" data-confirm="${noLogin === 1 ? 'Make a login for 1 cadet' : `Make logins for ${noLogin} cadets`}? You get one page to print with ${noLogin === 1 ? 'the temporary password' : 'their temporary passwords'}.">${once()}<span>${noLogin === 1 ? '1 cadet has' : `${noLogin} cadets have`} no login yet.</span><button class="btn small">${noLogin === 1 ? 'Make the login' : 'Make their logins'}</button></form>`}
     ${list.length ? html`<div class="scroll"><table id="cadets"><thead><tr><th class="name">Name</th><th>Regimental number</th><th>Batch</th><th>Rank</th><th class="n">Attendance</th><th class="n">Points</th><th>Camps</th></tr></thead>
     ${[['SD', 'Senior Division'], ['SW', 'Senior Wing']].map(([d, t]) => { const g = list.filter((c) => c.division === d); return g.length > 0 && html`<tbody><tr class="group"><th colspan="7">${t} (${d}), ${g.length}</th></tr>${g.map((c) => html`<tr><td class="name"><a href="/ano/cadets/${c.id}">${c.name}</a></td><td>${c.reg_no || html`<span class="muted">Awaited</span>`}</td><td>${c.batch}</td><td>${c.rank}</td>
     <td class="n ${c.percent !== null && c.percent < min ? 'low' : ''}">${c.percent === null ? '' : `${c.percent}%`}</td><td class="n">${c.total}</td><td>${c.noCamp ? tag('No camp yet', 'warn') : c.campCount}</td></tr>`)}</tbody>`; })}</table></div>
-    <p class="muted">${list.length} cadets in total. Those who passed out or left are in <a href="/ano/previous">Previous cadets</a>.</p>` : empty('No cadets match. Change the filters, or add cadets.')}`,
+    <p class="muted">${plural(list.length, 'cadet')} in total. Those who passed out or left are in <a href="/ano/previous">Previous cadets</a>.</p>` : empty('No cadets match. Change the filters, or add cadets.')}`,
   }));
 });
 
@@ -301,10 +301,10 @@ r.get('/:id', (req, res) => {
       <table><thead><tr><th></th><th>Parades</th><th>Events</th></tr></thead><tbody>${[1, 2, 3].map((y) => html`<tr><th>Year ${y}</th><td>${input(`p${y}`, earlier[`p${y}`], `type="number" min="0" max="500" aria-label="Parades year ${y}"`)}</td><td>${input(`e${y}`, earlier[`e${y}`], `type="number" min="0" max="500" aria-label="Events year ${y}"`)}</td></tr>`)}</tbody></table>
       <button class="btn">Save totals</button></form></details></section>
     <section><h2>Camps</h2>${ribbons(recs)}${c.noCamp && html`<p>${tag('No camp yet', 'warn')}</p>`}
-      <ul class="lines">${recs.map((k) => html`<li><div><strong>${k.name}</strong><span>${k.type_name}, ${c.rules.camps[k.type_id]} points. ${fRange(k.start, k.end)}, ${daysInclusive(k.start, k.end)} days${k.place && `, ${k.place}`}</span></div>
+      <ul class="lines">${recs.map((k) => html`<li><div><strong>${k.name}</strong><span>${k.type_name}, ${plural(c.rules.camps[k.type_id], 'point')}. ${fRange(k.start, k.end)}, ${plural(daysInclusive(k.start, k.end), 'day')}${k.place && `, ${k.place}`}</span></div>
       <form method="post" action="${base}/camps/${k.id}/delete" data-confirm="Remove ${k.name} from this cadet? Its points and any photos the cadet added are removed too."><button class="btn small danger">Remove</button></form></li>`)}</ul>
       <details><summary>Add a past camp</summary><form method="post" action="${base}/camps" class="stack">${once()}${field('Camp name', input('name', '', 'required maxlength="100"'))}
-      ${field('Type', select('type_id', campChoices().map((t) => [t.id, `${t.name} (${t.points} points)`])))}${field('Place', input('place', '', 'maxlength="100"'))}
+      ${field('Type', select('type_id', campChoices().map((t) => [t.id, `${t.name} (${plural(t.points, 'point')})`])))}${field('Place', input('place', '', 'maxlength="100"'))}
       <div class="row">${field('First day', input('start', '', 'type="date" required'))}${field('Last day', input('end', '', 'type="date" required'))}</div><button class="btn">Add camp</button></form></details></section>
     <section id="achievements"><h2>Certificate and achievements</h2>${awards.length > 0 && html`<ul class="lines">${awards.map((a) => html`<li><div><strong>${a.title}</strong>${a.year && html`<span>${a.year}</span>`}</div><form method="post" action="${base}/achievements/${a.id}/delete" data-confirm="Remove ${a.title}?"><button class="btn small danger">Remove</button></form></li>`)}</ul>`}
       <form method="post" action="${base}/certificate" class="row filters">${field('Certificate', select('certificate', CERT_CHOICES, c.certificate))}<button class="btn">Save certificate</button></form>
@@ -318,7 +318,7 @@ r.get('/:id', (req, res) => {
     </div><h2>Details</h2>${detailsList(c, true)}
     <section id="extras">${extras.length > 0 && html`<h3>Extra details</h3><ul class="lines">${extras.map((x) => html`<li><div><strong>${x.value}</strong><span>${x.label}</span></div><form method="post" action="${base}/extras/${x.id}/delete" data-confirm="Remove ${x.label}?"><button class="btn small danger">Remove</button></form></li>`)}</ul>`}
     <details><summary>Add an extra detail</summary><form method="post" action="${base}/extras" class="row filters">${once()}${field('What is it?', input('label', '', 'required maxlength="60" placeholder="For example, Job"'))}${field('Detail', input('value', '', 'required maxlength="300"'))}<button class="btn">Add</button></form></details></section>
-    <h2>Attendance history</h2><details><summary>Show ${hist.length} records</summary>${historyTable(hist)}</details>
+    <h2>Attendance history</h2><details><summary>Show ${plural(hist.length, 'record')}</summary>${historyTable(hist)}</details>
     ${c.active ? html`<div class="after"><form method="post" action="${base}/password" data-confirm="Give ${c.name} a new temporary password? Their old one stops working.">${once()}<button class="btn">Give a new password</button></form>
     </div><details><summary>Completed or left NCC</summary><form method="post" action="${base}/end" class="row filters" data-confirm="Move ${c.name} to Previous cadets? They can no longer log in. All records are kept, and you can undo this.">${field('What happened', select('why', OUTCOMES, 'left'))}${field('Date', input('on', today(), `type="date" max="${today()}" required`))}<button class="btn">Move to Previous cadets</button></form><p class="muted">For a whole batch, use <a href="/ano/previous/complete?batch=${c.batch}">Complete a batch</a>.</p></details>`
       : html`<div class="after"><form method="post" action="${base}/return"><button class="btn">Make current again</button></form></div>`}`,

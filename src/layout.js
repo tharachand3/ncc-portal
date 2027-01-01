@@ -102,7 +102,7 @@ export function agenda(list, extra = () => '') {
   })}</ul>`;
 }
 /** A camp's first and last day as blocks, then what, where and the reply date. */
-export const campWhen = (k) => html`<div class="when">${dayBlock(k.start)}<span>to</span>${dayBlock(k.end)}<div class="what"><strong>${plural(daysInclusive(k.start, k.end), 'day')}${k.place && `, ${k.place}`}</strong><span>${k.type_name}, ${k.points} points</span></div>${k.status === 'open' && html`<div class="what"><strong>${fDate(k.reply_by)}</strong><span>Last day to reply</span></div>`}</div>`;
+export const campWhen = (k) => html`<div class="when">${dayBlock(k.start)}<span>to</span>${dayBlock(k.end)}<div class="what"><strong>${plural(daysInclusive(k.start, k.end), 'day')}${k.place && `, ${k.place}`}</strong><span>${k.type_name}, ${plural(k.points, 'point')}</span></div>${k.status === 'open' && html`<div class="what"><strong>${fDate(k.reply_by)}</strong><span>Last day to reply</span></div>`}</div>`;
 /** A strip of a few key figures. Each is [figure, label, tone]. */
 export const figures = (list) => html`<dl class="figures">${list.filter(Boolean).map(([n, t, c]) => html`<div class="${c || ''}"><dt>${t}</dt><dd>${n}</dd></div>`)}</dl>`;
 

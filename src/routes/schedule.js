@@ -217,7 +217,7 @@ r.get('/:id/attendance', mark, (req, res) => {
       : html`<p>${a.marked_at ? 'Already saved. Change what is wrong and save again.' : 'Everyone starts as present, and cadets at a camp start as OD (on duty). OD gives no parade points, because they get the points of their camp. Change only the others, then save.'}</p>
       <input class="find" type="search" data-rollfilter placeholder="Find by name or number" aria-label="Find by name or number">
       <form method="post">${opened(Object.fromEntries(list.map((c) => [`c${c.id}`, shownMark(a, c, away)])))}<div class="rolls">${group('SD', 'Senior Division')}${group('SW', 'Senior Wing')}</div>
-      <div class="savebar"><span data-total>${list.length} cadets</span><button class="btn primary">Save attendance</button></div></form>`}`,
+      <div class="savebar"><span data-total>${plural(list.length, 'cadet')}</span><button class="btn primary">Save attendance</button></div></form>`}`,
   }));
 });
 r.post('/:id/attendance', mark, (req, res) => {
