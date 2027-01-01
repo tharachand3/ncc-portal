@@ -178,6 +178,7 @@ test('everything important also works with JavaScript switched off', async ({ as
   await sir.goto('/ano/announcements');
   await sir.getByRole('button', { name: 'Delete' }).first().click();
   await heading(sir, 'Are you sure?');
+  await expect(sir.getByRole('button', { name: 'Yes, go ahead' }), 'not below an open menu').toBeInViewport();
   expect(portal.db.all('SELECT * FROM announcements')).toHaveLength(1);
   await shot(sir, 'Without scripts, a page asks before something is deleted');
   await sir.getByRole('button', { name: 'Yes, go ahead' }).click();

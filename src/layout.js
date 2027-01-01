@@ -41,12 +41,12 @@ export function askFirst(req, res, next) {
   if (req.method !== 'POST' || !req.user || typeof ask !== 'string' || !ask) return next();
   const kept = Object.entries(rest).flatMap(([k, v]) => [v].flat().map((x) => html`<input type="hidden" name="${k}" value="${x}">`));
   res.send(page(req, {
-    title: 'Are you sure?',
+    title: 'Are you sure?', alone: true, // without scripts the menu is open, and on a phone the question would be far below it
     body: html`<p class="lead">${ask.slice(0, 600)}</p><form method="post" action="${req.originalUrl}" class="actions">${kept}<button class="btn primary">Yes, go ahead</button><a class="btn" href="/" data-back>Go back</a></form>`,
   }));
 }
-export function page(req, { title, body, actions, at }) {
-  const u = req.user && !req.user.must_change ? req.user : null;
+export function page(req, { title, body, actions, at, alone }) {
+  const u = req.user && !req.user.must_change && !alone ? req.user : null; // alone: without the menu
   const note = req.takeNote?.();
   const here = at || req.originalUrl.split('?')[0]; // `at` marks another menu item as the current one
   const lent = u && u.role === 'cadet' ? [
